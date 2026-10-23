@@ -180,6 +180,9 @@ function sweep(label, payload) {
 
 const byId = (id) => OPERATIONS.find((o) => o.id === id);
 
+// The two operations that list events.
+const EVENT_LISTS = ['agendas.events.list', 'events.list'];
+
 describe('searchOperations', () => {
   it('ranks the list operation first for a listing query', () => {
     expect(searchOperations('list upcoming events')[0].id).toBe(
@@ -211,8 +214,8 @@ describe('searchOperations', () => {
   // to surface the wrong operation for plain-language queries.
   it('does not let a short fuzzy match surface the wrong op', () => {
     // "show" must NOT fuzzy-match the facets keyword "how" — a listing query
-    // stays on the listing op.
-    expect(searchOperations('show events')[0].id).toBe('agendas.events.list');
+    // stays on a listing op.
+    expect(EVENT_LISTS).toContain(searchOperations('show events')[0].id);
   });
 
   // Queries as the models send them, read from the recorded runs, each with
@@ -326,26 +329,13 @@ describe('searchOperations', () => {
     expect(payload).toContain(`### ${id}\n`);
   });
 
-  it('ranks the listing op first for the bare resource term', () => {
-    expect(searchOperations('events')[0].id).toBe('agendas.events.list');
-  });
-
-  // The search across agendas is reserved to some accounts (`x-reserved`): a
-  // query any account could mean stays on the agenda's list, one naming the
-  // search across agendas finds it first.
-  it.each([
-    'events',
-    'search events',
-    'all events',
-    'events of all my agendas',
-    'list events of an agenda',
-  ])("ranks an agenda's list before the reserved search for %p", (query) => {
-    const ids = searchOperations(query).map((op) => op.id);
-    const reserved = ids.indexOf('events.list');
-    expect(ids.indexOf('agendas.events.list')).toBeGreaterThanOrEqual(0);
-    expect(ids.indexOf('agendas.events.list')).toBeLessThan(
-      reserved === -1 ? Infinity : reserved,
-    );
+  // Two operations list events: an agenda's, and the search across agendas,
+  // whose shorter id and keywords rank it first on a bare "events". An
+  // agenda's list stays on a rich card beside it.
+  it('ranks a listing op first for the bare resource term', () => {
+    const ids = searchOperations('events').map((op) => op.id);
+    expect(EVENT_LISTS).toContain(ids[0]);
+    expect(ids.slice(0, 3)).toEqual(expect.arrayContaining([...EVENT_LISTS]));
   });
 
   it.each(['events across all agendas', 'search events everywhere'])(

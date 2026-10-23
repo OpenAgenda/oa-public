@@ -87,7 +87,6 @@ import { checkContract, contractWarning, formatFindings } from './compat.js';
  * @property {string} example       A runnable snippet (curated or skeleton); not
  *                                 an `oa.…` call when not sdkCallable.
  * @property {string[]} keywords    Cheap relevance matching for search_docs.
- * @property {boolean} reserved     Answers some accounts only (`x-reserved`).
  */
 
 // Resolve the contract from the @openagenda/api-spec dependency (which exports
@@ -906,7 +905,6 @@ function deriveOperations() {
         example,
         exampleLang,
         keywords: [...new Set([...keywords, ...synonyms])],
-        reserved: op['x-reserved'] === true,
       });
     }
   }
@@ -970,17 +968,6 @@ export const SCHEMA_VALIDATORS = Object.keys(spec.components?.schemas || {})
 const GLUE_TERM_MAX_LENGTH = 2;
 const GLUE_TERM_WEIGHT = 0.35;
 
-// An operation the contract marks `x-reserved` answers some accounts only (the
-// search across agendas), so a query any account could mean ranks the
-// operations every account can call first: "events" lists an agenda's events.
-// Damped, not dropped, so a query naming what only it does still finds it
-// first ("events across all agendas"). 0.6 measured: 0.8 left "search events"
-// on it, 0.4 dropped it below an unrelated op for "transverse search".
-const RESERVED_WEIGHT = 0.6;
-const RESERVED = new Set(
-  OPERATIONS.filter((op) => op.reserved).map((op) => op.id),
-);
-
 const miniSearch = new MiniSearch({
   fields: ['id', 'summary', 'params', 'enums', 'keywords'],
   processTerm: (term, fieldName) => {
@@ -994,7 +981,6 @@ const miniSearch = new MiniSearch({
       (term.length <= GLUE_TERM_MAX_LENGTH ? GLUE_TERM_WEIGHT : 1),
     prefix: true,
     combineWith: 'OR',
-    boostDocument: (id) => (RESERVED.has(id) ? RESERVED_WEIGHT : 1),
   },
 });
 miniSearch.addAll(
