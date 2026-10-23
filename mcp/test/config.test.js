@@ -514,12 +514,14 @@ describe('loadConfig', () => {
       // appears here without a code change: this assertion is the canary that
       // the list moved (events:write arrived with the v3 event writes,
       // media:write with the uploads, locations:write with the location
-      // writes, geocoding:use with the geocoding).
+      // writes, geocoding:use with the geocoding, events:transverse with the
+      // search across agendas).
       expect(cfg.oauth.scopesSupported).toEqual([
         'openid',
         'offline_access',
         'agendas:read',
         'events:read',
+        'events:transverse',
         'events:write',
         'geocoding:use',
         'locations:read',

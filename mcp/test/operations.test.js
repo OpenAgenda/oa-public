@@ -330,6 +330,31 @@ describe('searchOperations', () => {
     expect(searchOperations('events')[0].id).toBe('agendas.events.list');
   });
 
+  // The search across agendas is reserved to some accounts (`x-reserved`): a
+  // query any account could mean stays on the agenda's list, one naming the
+  // search across agendas finds it first.
+  it.each([
+    'events',
+    'search events',
+    'all events',
+    'events of all my agendas',
+    'list events of an agenda',
+  ])("ranks an agenda's list before the reserved search for %p", (query) => {
+    const ids = searchOperations(query).map((op) => op.id);
+    const reserved = ids.indexOf('events.list');
+    expect(ids.indexOf('agendas.events.list')).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf('agendas.events.list')).toBeLessThan(
+      reserved === -1 ? Infinity : reserved,
+    );
+  });
+
+  it.each(['events across all agendas', 'search events everywhere'])(
+    'ranks the search across agendas first for %p',
+    (query) => {
+      expect(searchOperations(query)[0].id).toBe('events.list');
+    },
+  );
+
   it('does not let cross-referenced ids in prose distort ranking', () => {
     // The facets description mentions `agendas.events.list`; a bare "agendas"
     // query must still surface an agenda-level op, not facets.
