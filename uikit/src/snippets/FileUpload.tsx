@@ -37,29 +37,13 @@ export interface FileUploadDropzoneProps
   description?: React.ReactNode;
 }
 
-// What a drop area that is not clicked is: a plain block. Ark gives it a role
-// and a name all the same (« application », « dropzone »), left out here.
-const DropArea = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(function DropArea(props, ref) {
-  const rest = { ...props };
-  delete rest.role;
-  delete rest['aria-label'];
-  return <div ref={ref} {...rest} />;
-});
-
-// Clicked, the area opens the file picker: it is a button, named by
-// `translations.dropzone` on the root. With `disableClick` it only takes the
-// files dropped on it, and is no control: the picker is opened by a
-// `FileUploadButton`, which may then sit inside it.
 export const FileUploadDropzone = React.forwardRef<
   HTMLInputElement,
   FileUploadDropzoneProps
 >(function FileUploadDropzone(props, ref) {
   const { children, label, description, ...rest } = props;
-  const content = (
-    <>
+  return (
+    <ChakraFileUpload.Dropzone ref={ref} {...rest}>
       <Icon fontSize="xl" color="fg.muted">
         <LuUpload />
       </Icon>
@@ -68,20 +52,6 @@ export const FileUploadDropzone = React.forwardRef<
         {description && <Text color="fg.muted">{description}</Text>}
       </ChakraFileUpload.DropzoneContent>
       {children}
-    </>
-  );
-
-  if (rest.disableClick) {
-    return (
-      <ChakraFileUpload.Dropzone ref={ref} {...rest} asChild>
-        <DropArea>{content}</DropArea>
-      </ChakraFileUpload.Dropzone>
-    );
-  }
-
-  return (
-    <ChakraFileUpload.Dropzone ref={ref} {...rest}>
-      {content}
     </ChakraFileUpload.Dropzone>
   );
 });
@@ -194,24 +164,6 @@ export const FileInput = React.forwardRef<HTMLButtonElement, FileInputProps>(
     );
   },
 );
-
-// The trigger as a button with an upload icon: the FileInput above is drawn
-// as an empty text field, its label in placeholder grey, which reads as
-// disabled where a single file is picked
-export const FileUploadButton = React.forwardRef<
-  HTMLButtonElement,
-  ButtonProps
->(function FileUploadButton(props, ref) {
-  const { children, ...rest } = props;
-  return (
-    <ChakraFileUpload.Trigger asChild>
-      <Button ref={ref} variant="outline" size="sm" {...rest}>
-        <LuUpload aria-hidden />
-        {children}
-      </Button>
-    </ChakraFileUpload.Trigger>
-  );
-});
 
 export const FileUploadLabel = ChakraFileUpload.Label;
 export const FileUploadClearTrigger = ChakraFileUpload.ClearTrigger;

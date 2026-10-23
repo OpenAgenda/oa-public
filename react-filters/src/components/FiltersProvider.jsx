@@ -7,14 +7,12 @@ import React, {
   useRef,
 } from 'react';
 import isEqualWith from 'lodash/isEqualWith.js';
-import omitBy from 'lodash/omitBy.js';
 import { Form, FormSpy } from 'react-final-form';
 import useConstant from '@openagenda/react-shared/hooks/useConstant';
 import { createForm } from 'final-form';
 import { RawIntlProvider, useIntl } from 'react-intl';
 import filtersToAggregations from '../utils/filtersToAggregations.js';
 import FiltersAndWidgetsContext from '../contexts/FiltersAndWidgetsContext.js';
-import AppliedValuesContext from '../contexts/AppliedValuesContext.js';
 import { withDefaultFilterConfig } from '../utils/index.js';
 
 const defaultSubscription = {};
@@ -41,23 +39,6 @@ function sameValues(a, b) {
     return [...x].sort(byJSON).every((v, i) => sameValues(v, sortedY[i]));
   });
 }
-
-// A cleared text field holds undefined, its initial value can be ''
-function withoutEmpty(values) {
-  return omitBy(values, (v) => v === undefined || v === '');
-}
-
-// what a submit sends: final-form drops a cleared field's key
-function withoutUndefined(values) {
-  return omitBy(values, (v) => v === undefined);
-}
-
-function changedNames(a, b) {
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
-    (name) => !sameValues(a[name], b[name]),
-  );
-}
-
 const spySubscription = { dirty: true, values: true };
 
 const FiltersForm = React.forwardRef(
@@ -75,11 +56,6 @@ const FiltersForm = React.forwardRef(
     const { filters } = useContext(FiltersAndWidgetsContext);
 
     const submittedValuesRef = useRef();
-    // the same, as state, for what renders the applied values; manual submit
-    // only, where they can differ from the form's
-    const [appliedValues, setAppliedValues] = useState(
-      () => initialValues ?? {},
-    );
 
     // Pending: the form holds values that have not been submitted yet. Only
     // manual submit can get there, automatic mode submits every change.
@@ -95,152 +71,32 @@ const FiltersForm = React.forwardRef(
       onPendingChangeRef.current?.(pending, values);
     });
 
-    // Relevance only ranks against a search: it is never applied without
-    // one, the order applied before it comes back. Kept here with the
-    // applied values, whether a Sort is mounted or not. Manual submit only:
-    // in automatic mode Sort settles the form itself before each submit.
-    const sortBeforeRelevanceRef = useRef(
-      initialValues?.sort === 'score' ? undefined : initialValues?.sort,
-    );
-    const applyRules = useConstant(() => (values) => {
-      const ruled = !values.search && values.sort === 'score'
-        ? { ...values, sort: sortBeforeRelevanceRef.current }
-        : values;
-
-      if (ruled.sort !== 'score') {
-        sortBeforeRelevanceRef.current = ruled.sort;
-      }
-
-      return withoutUndefined(ruled);
-    });
-
-    // Set while the provider realigns the form on the applied values: the
-    // pending state and the fields' own reactions wait for it to end.
-    const applyingRef = useRef(false);
-    const formRef = useRef();
-    const realign = useConstant(() => (values, names) => {
-      applyingRef.current = true;
-      try {
-        formRef.current.batch(() => {
-          names.forEach((name) => formRef.current.change(name, values[name]));
-        });
-      } finally {
-        applyingRef.current = false;
-      }
-    });
-
     const handleSubmit = useCallback(
-      (submitted, form) => {
+      (values, form) => {
         const aggregations = filtersToAggregations(filters);
-        let values = submitted;
-
-        if (manualSubmit) {
-          values = applyRules(submitted);
-          realign(values, changedNames(submitted, values));
-          setAppliedValues(values);
-        }
 
         submittedValuesRef.current = values;
         setPending(false, values);
 
         return onSubmit(values, aggregations, form);
       },
-      [applyRules, filters, manualSubmit, onSubmit, realign, setPending],
+      [filters, onSubmit, setPending],
     );
-
-    // the form is created once: its submits go through the latest handler,
-    // as `apply` does
-    const handleSubmitRef = useRef(handleSubmit);
-    handleSubmitRef.current = handleSubmit;
-
-    // Set while the form is reset to other values (back/forward, a link, a
-    // reset the page makes): Sort leaves the sort they come with alone.
-    // A count, as final-form's reset calls initialize.
-    const resettingRef = useRef(0);
 
     const form = useConstant(() => {
-      const finalForm = createForm({
-        onSubmit: (...args) => handleSubmitRef.current(...args),
-        initialValues,
-      });
+      const finalForm = createForm({ onSubmit: handleSubmit, initialValues });
       finalForm.getSubmittedValues = () => submittedValuesRef.current;
-
-      ['reset', 'initialize', 'restart'].forEach((method) => {
-        const original = finalForm[method];
-        finalForm[method] = (...args) => {
-          resettingRef.current += 1;
-          try {
-            return original(...args);
-          } finally {
-            resettingRef.current -= 1;
-          }
-        };
-      });
-      finalForm.isResetting = () => resettingRef.current > 0;
-
       return finalForm;
     });
-    formRef.current = form;
 
     useImperativeHandle(ref, () => form);
-
-    const getApplied = useConstant(
-      () => () =>
-        submittedValuesRef.current
-        ?? formRef.current.getState().initialValues
-        ?? {},
-    );
-
-    // Applies `requested` as it is, whatever the form holds: the active
-    // filters remove a value from the list without applying the visitor's
-    // pending changes on other filters. Each filter whose applied value
-    // changes, by the request or by a rule, realigns on it, its own pending
-    // changes dropped.
-    const apply = useCallback(
-      (requested) => {
-        const previous = getApplied();
-        const values = applyRules(requested);
-
-        submittedValuesRef.current = values;
-        setAppliedValues(values);
-        realign(values, changedNames(previous, values));
-
-        const { values: current } = form.getState();
-        setPending(
-          !sameValues(withoutEmpty(current), withoutEmpty(values)),
-          current,
-        );
-
-        return onSubmit(values, filtersToAggregations(filters), form);
-      },
-      [applyRules, filters, form, getApplied, onSubmit, realign, setPending],
-    );
-
-    const appliedContext = useMemo(
-      () =>
-        (manualSubmit
-          ? {
-            values: appliedValues,
-            apply,
-            sortBeforeRelevance: () => sortBeforeRelevanceRef.current,
-            isApplying: () => applyingRef.current,
-          }
-          : null),
-      [manualSubmit, appliedValues, apply],
-    );
 
     const onValueChange = useCallback(
       ({ dirty, values }) => {
         if (manualSubmit) {
-          // a realignment settles the pending state itself, once it is done
-          if (applyingRef.current) {
-            return;
-          }
+          const applied = submittedValuesRef.current ?? form.getState().initialValues ?? {};
 
-          setPending(
-            !sameValues(withoutEmpty(values), withoutEmpty(getApplied())),
-            values,
-          );
+          setPending(!sameValues(values, applied), values);
           return;
         }
         if (dirty) {
@@ -248,24 +104,19 @@ const FiltersForm = React.forwardRef(
           form.reset(values);
         }
       },
-      [form, getApplied, manualSubmit, setPending],
+      [form, manualSubmit, setPending],
     );
 
     return (
-      <AppliedValuesContext.Provider value={appliedContext}>
-        <Form form={form} subscription={subscription}>
-          {() => (
-            <>
-              {children}
+      <Form form={form} subscription={subscription}>
+        {() => (
+          <>
+            {children}
 
-              <FormSpy
-                subscription={spySubscription}
-                onChange={onValueChange}
-              />
-            </>
-          )}
-        </Form>
-      </AppliedValuesContext.Provider>
+            <FormSpy subscription={spySubscription} onChange={onValueChange} />
+          </>
+        )}
+      </Form>
     );
   },
 );

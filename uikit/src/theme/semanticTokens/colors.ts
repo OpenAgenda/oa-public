@@ -1,61 +1,6 @@
 import { defineSemanticTokens } from '@chakra-ui/react';
 
 export const semanticColors = defineSemanticTokens.colors({
-  // Chakra's error and warning text (red.500, orange.600) stays under 4.5:1 on
-  // white (3.76 and 3.56): an error or a warning is body text, it must be
-  // readable (RGAA 3.2).
-  //
-  // The error reds, text (`fg.error`) and border (`border.error`), follow the
-  // ground the form sits on, and every field of a form takes the same ones.
-  // In light mode, text and border are one red. On white, where forms sit
-  // today, it is red.600, the liveliest step that reads as text there
-  // (4.83:1). On its own pale ground it holds by a hair (4.51:1), which is why
-  // `bg.error` is `danger.50` and not Chakra's red.50 (4.41:1). It does not
-  // hold on the page's grey ground (4.16:1 on `oaGray.100`): a form set there
-  // would take a darker red, for its text and its border both.
-  //
-  // In dark mode, the text sits one step lighter than the border, as in Carbon
-  // and Primer: red.300 over red.400. A thin line of text reads better a shade
-  // lighter than the stroke around the field (10.48:1 on the ground, 10.09:1
-  // on `bg.error`; the border stands at 7.19:1).
-  //
-  // A warning is one step darker than Chakra's: orange.700, 5.18:1 on white
-  // and still above 4.5 on `bg.warning`.
-  fg: {
-    error: {
-      value: { _light: '{colors.red.600}', _dark: '{colors.red.300}' },
-    },
-    warning: {
-      value: { _light: '{colors.orange.700}', _dark: '{colors.orange.300}' },
-    },
-  },
-  bg: {
-    error: {
-      value: { _light: '{colors.danger.50}', _dark: '{colors.red.950}' },
-    },
-  },
-  // The border of a control at rest — inputs, selects, checkboxes, radios —
-  // is what shows where it is: it must stand at 3:1 from what surrounds it
-  // (RGAA 3.3). Chakra's (gray.300, gray.700) stays at 1.48:1 on white. This
-  // grey gives 3.65:1 on white and 3.15:1 on the page's grey ground
-  // (`oaGray.100`): no lighter, and on no ground darker than that one. Cool
-  // rather than neutral: at the same contrast it reads less harsh down a long
-  // form than `oaGray.500` did.
-  //
-  // A token of its own, not `border.emphasized`: that one also frames plain
-  // boxes — cards, panels — which have no reason to darken with the controls.
-  border: {
-    // the red of the error text (see `fg.error`)
-    error: {
-      value: { _light: '{colors.red.600}', _dark: '{colors.red.400}' },
-    },
-    control: {
-      value: {
-        _light: '{colors.control.border}',
-        _dark: '{colors.control.border}',
-      },
-    },
-  },
   primary: {
     contrast: {
       value: { _light: 'white', _dark: 'white' },
