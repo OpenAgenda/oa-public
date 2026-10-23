@@ -12,6 +12,7 @@ export const zError = z.object({
             'unauthorized',
             'read_only_credential',
             'insufficient_scope',
+            'transverse_access_required',
             'forbidden',
             'not_found',
             'service_unavailable'
@@ -2071,6 +2072,96 @@ export const zAgendasOverviewPath = z.object({
  * The agenda overview.
  */
 export const zAgendasOverviewResponse = zAgendaOverview;
+
+export const zEventsListQuery = z.object({
+    after: z.string().optional(),
+    limit: z.number().int().gte(1).lte(100).optional().default(20),
+    detailed: z.boolean().optional().default(false),
+    fields: z.array(z.string()).optional(),
+    sort: z.enum([
+        'timings.asc',
+        'timingsWithFeatured.asc',
+        'lastTiming.asc',
+        'lastTimingWithFeatured.asc',
+        'updatedAt.asc',
+        'updatedAt.desc',
+        'availabilityUpdatedAt.asc',
+        'availabilityUpdatedAt.desc',
+        'location.name.asc',
+        'location.name.desc',
+        'location.adminLevel4.asc',
+        'location.adminLevel4.desc',
+        'score'
+    ]).optional(),
+    search: z.string().optional(),
+    threshold: z.union([
+        z.literal('off'),
+        z.literal('auto'),
+        z.number().gte(0)
+    ]).optional().default('off'),
+    uid: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).optional(),
+    slug: z.array(z.string()).optional(),
+    extId: z.object({
+        key: z.string(),
+        value: z.string()
+    }).optional(),
+    keyword: z.array(z.string()).optional(),
+    language: z.array(z.string()).optional(),
+    accessibility: z.array(zAccessibilityCode).optional(),
+    status: z.array(zEventStatus).optional(),
+    attendanceMode: z.array(zAttendanceMode).optional(),
+    locationUid: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).optional(),
+    locationExtId: z.object({
+        key: z.string(),
+        value: z.string()
+    }).optional(),
+    adminLevel1: z.array(z.string()).optional(),
+    adminLevel2: z.array(z.string()).optional(),
+    adminLevel3: z.array(z.string()).optional(),
+    adminLevel4: z.array(z.string()).optional(),
+    adminLevel5: z.array(z.string()).optional(),
+    adminLevel6: z.array(z.string()).optional(),
+    countryCode: z.array(z.string().regex(/^[A-Za-z]{2}$/)).optional(),
+    bbox: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
+    near: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
+    radius: z.number().int().gte(1).optional(),
+    originAgendaUid: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).optional(),
+    originAgendaOfficial: z.boolean().optional(),
+    relative: z.array(z.enum([
+        'passed',
+        'upcoming',
+        'current'
+    ])).optional(),
+    timings: z.object({
+        gte: z.string().datetime({ offset: true }).optional(),
+        lte: z.string().datetime({ offset: true }).optional()
+    }).optional(),
+    localTime: z.object({
+        gte: z.number().int().gte(0).lte(1440).optional(),
+        lte: z.number().int().gte(0).lte(1440).optional()
+    }).optional(),
+    createdAt: z.object({
+        gte: z.string().datetime({ offset: true }).optional(),
+        lte: z.string().datetime({ offset: true }).optional()
+    }).optional(),
+    updatedAt: z.object({
+        gte: z.string().datetime({ offset: true }).optional(),
+        lte: z.string().datetime({ offset: true }).optional()
+    }).optional(),
+    availabilityUpdatedAt: z.object({
+        gte: z.string().datetime({ offset: true }).optional(),
+        lte: z.string().datetime({ offset: true }).optional()
+    }).optional(),
+    age: z.object({
+        gte: z.number().int().gte(0).optional(),
+        lte: z.number().int().gte(0).optional()
+    }).optional()
+});
+
+/**
+ * A page of events.
+ */
+export const zEventsListResponse = zEventList;
 
 export const zAgendasEventsListPath = z.object({
     agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })

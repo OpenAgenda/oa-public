@@ -12,7 +12,7 @@ export type Error = {
         /**
          * Stable, machine-readable error code.
          */
-        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'forbidden' | 'not_found' | 'service_unavailable';
+        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'forbidden' | 'not_found' | 'service_unavailable';
         /**
          * Human-readable explanation.
          */
@@ -1423,7 +1423,7 @@ export type EventSummary = {
      */
     readonly originAgenda: AgendaRef | null;
     /**
-     * Who to credit when reusing the event under its licence: the licensor (the organisation of the origin agenda, whichever agenda the event is read through) and the publisher (the organisation of the agenda read, which licenses its selection and its additional fields). Indexed with the event and reindexed when either organisation changes. `null` on an event indexed before attribution was introduced, until it is reindexed, on an event whose origin agenda no longer exists, on an event of a private agenda, and on a write response whose re-read failed.
+     * Who to credit when reusing the event under its licence: the licensor (the organisation of the origin agenda, whichever agenda the event is read through) and the publisher (the organisation of the agenda read, which licenses its selection and its additional fields, or of the origin agenda on an event read across agendas). Indexed with the event and reindexed when either organisation changes. `null` on an event indexed before attribution was introduced, until it is reindexed, on an event whose origin agenda no longer exists, on an event of a private agenda, and on a write response whose re-read failed.
      *
      */
     readonly rights: EventRights | null;
@@ -1476,7 +1476,7 @@ export type Event = {
      */
     readonly originAgenda: AgendaRef | null;
     /**
-     * Who to credit when reusing the event under its licence: the licensor (the organisation of the origin agenda, whichever agenda the event is read through) and the publisher (the organisation of the agenda read, which licenses its selection and its additional fields). Indexed with the event and reindexed when either organisation changes. `null` on an event indexed before attribution was introduced, until it is reindexed, on an event whose origin agenda no longer exists, on an event of a private agenda, and on a write response whose re-read failed.
+     * Who to credit when reusing the event under its licence: the licensor (the organisation of the origin agenda, whichever agenda the event is read through) and the publisher (the organisation of the agenda read, which licenses its selection and its additional fields, or of the origin agenda on an event read across agendas). Indexed with the event and reindexed when either organisation changes. `null` on an event indexed before attribution was introduced, until it is reindexed, on an event whose origin agenda no longer exists, on an event of a private agenda, and on a write response whose re-read failed.
      *
      */
     readonly rights: EventRights | null;
@@ -3084,6 +3084,235 @@ export type AgendasOverviewResponses = {
 };
 
 export type AgendasOverviewResponse = AgendasOverviewResponses[keyof AgendasOverviewResponses];
+
+export type EventsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Opaque pagination cursor returned in `pagination.after` of the previous page. Omit it to fetch the first page.
+         *
+         */
+        after?: string;
+        /**
+         * Maximum number of items to return per page. An out-of-range or non-integer value is rejected with `400`, never clamped; use the `after` cursor to page further.
+         *
+         */
+        limit?: number;
+        /**
+         * When `true`, each item in `data` is returned in its detailed representation, including the detailed-only fields. When `false` (the default), items are the lighter summary representation.
+         *
+         */
+        detailed?: boolean;
+        /**
+         * Comma-separated list of fields to keep on each `data` item, to shrink the payload of large pages. When set, it selects the response shape directly over the resource's full field set, so `detailed` does not apply (it only governs the default shape when `fields` is omitted) and `fields` wins if both are given. `uid` is always returned. Each resource takes the names its own `data` item declares, and a dotted path descends one segment per level: on an event, `location.name` or `timings.begin`. An unknown top-level field is rejected with `400`, and so is an unknown sub-field under a closed object (`location.zzz`); under an open container - an `additionalFields` custom-field bag, on the resources that carry one, or a localized text map - any sub-key is accepted and yields nothing when absent (`additionalFields.myField`). Response schemas stay complete, so a generated client still types the omitted fields as present — read them as optional on this path.
+         *
+         */
+        fields?: Array<string>;
+        /**
+         * Ordering of the results. Defaults to `timingsWithFeatured.asc`, or to `score` (relevance) when `search` is set and no `sort` is given.
+         *
+         */
+        sort?: 'timings.asc' | 'timingsWithFeatured.asc' | 'lastTiming.asc' | 'lastTimingWithFeatured.asc' | 'updatedAt.asc' | 'updatedAt.desc' | 'availabilityUpdatedAt.asc' | 'availabilityUpdatedAt.desc' | 'location.name.asc' | 'location.name.desc' | 'location.adminLevel4.asc' | 'location.adminLevel4.desc' | 'score';
+        /**
+         * Full-text search across title, description, keywords and address. Wrap the value in double quotes for an exact phrase match.
+         *
+         */
+        search?: string;
+        /**
+         * Relevance score floor for `search` results, used to drop weakly-matching events from the long tail (e.g. a single query term buried in a long description). Ignored when `search` is not set. `off` (the default) returns every match. `auto` derives the floor from the score distribution of the current query: the largest relative drop ("elbow") in the top scores becomes the cutoff, so it adapts to each query. A non-negative number is an absolute minimum score; relevance scores are specific to a query, so a fixed value suits a single tuned query rather than general use - prefer `auto`. The cutoff applies before counting, so the returned events, their `total` and the facet counts describe the same trimmed set; pass the same `threshold` to the facets endpoint to keep its counts aligned with the list.
+         *
+         */
+        threshold?: 'off' | 'auto' | number;
+        /**
+         * Restrict to these event uids. Repeat the parameter for multiple values.
+         */
+        uid?: Array<number>;
+        /**
+         * Restrict to these event slugs. Repeat the parameter for multiple values.
+         */
+        slug?: Array<string>;
+        /**
+         * Match an event by an external identifier: `extId[key]=<system>&extId[value]=<id>`.
+         *
+         */
+        extId?: {
+            key: string;
+            value: string;
+        };
+        /**
+         * Restrict to events tagged with these keywords. Repeating the parameter narrows the result set (AND semantics).
+         *
+         */
+        keyword?: Array<string>;
+        /**
+         * Restrict to events in these languages (ISO 639-1 codes).
+         */
+        language?: Array<string>;
+        /**
+         * Restrict to events offering these accessibility facilities.
+         */
+        accessibility?: Array<AccessibilityCode>;
+        /**
+         * Restrict to these statuses.
+         */
+        status?: Array<EventStatus>;
+        /**
+         * Restrict to these attendance modes.
+         */
+        attendanceMode?: Array<AttendanceMode>;
+        /**
+         * Restrict to events held at these location uids.
+         */
+        locationUid?: Array<number>;
+        /**
+         * Match by a location external identifier: `locationExtId[key]=<system>&locationExtId[value]=<id>`.
+         *
+         */
+        locationExtId?: {
+            key: string;
+            value: string;
+        };
+        /**
+         * Restrict to events whose `adminLevel1` (in France, the region) is one of these values.
+         *
+         */
+        adminLevel1?: Array<string>;
+        /**
+         * Restrict to events whose `adminLevel2` (in France, the department) is one of these values.
+         *
+         */
+        adminLevel2?: Array<string>;
+        /**
+         * Restrict to events whose `adminLevel3` (in France, the intercommunality) is one of these values.
+         *
+         */
+        adminLevel3?: Array<string>;
+        /**
+         * Restrict to events whose `adminLevel4` (the municipality) is one of these values.
+         *
+         */
+        adminLevel4?: Array<string>;
+        /**
+         * Restrict to events whose `adminLevel5` (in France, the arrondissement of Paris, Lyon and Marseille) is one of these values.
+         *
+         */
+        adminLevel5?: Array<string>;
+        /**
+         * Restrict to events whose `adminLevel6` (in France, the neighbourhood) is one of these values.
+         *
+         */
+        adminLevel6?: Array<string>;
+        /**
+         * Restrict to events located in these countries (ISO 3166-1 alpha-2).
+         */
+        countryCode?: Array<string>;
+        /**
+         * Restrict to events whose location falls within a bounding box, given as `west,south,east,north` in decimal degrees (WGS84). Example: `bbox=2.224,48.815,2.469,48.902`.
+         *
+         */
+        bbox?: string;
+        /**
+         * Center of a proximity search, given as `latitude,longitude` in decimal degrees. Must be combined with `radius`.
+         *
+         */
+        near?: string;
+        /**
+         * Proximity radius in metres around `near`. Requires `near` to be set.
+         *
+         */
+        radius?: number;
+        /**
+         * Restrict to events originally created in these agendas.
+         */
+        originAgendaUid?: Array<number>;
+        /**
+         * Restrict to events whose origin agenda is official (`true`) or not (`false`).
+         */
+        originAgendaOfficial?: boolean;
+        /**
+         * Restrict by temporal position relative to now. Combine values (repeat the parameter) to widen the window: `passed`, `upcoming`, `current`.
+         *
+         */
+        relative?: Array<'passed' | 'upcoming' | 'current'>;
+        /**
+         * Restrict to events having a timing that begins within the range, as RFC 3339 date-times: `timings[gte]=…&timings[lte]=…`. For now-relative windows, prefer `relative`. Date-times must carry an explicit offset (e.g. `Z`); a bare date (`YYYY-MM-DD`) is read as UTC midnight.
+         *
+         */
+        timings?: {
+            gte?: string;
+            lte?: string;
+        };
+        /**
+         * Restrict to events with a timing starting within a daily time window, in minutes from local midnight: `localTime[gte]=480` (08:00) and/or `localTime[lte]=1200` (20:00).
+         *
+         */
+        localTime?: {
+            gte?: number;
+            lte?: number;
+        };
+        /**
+         * Restrict by creation date, as RFC 3339 date-times: `createdAt[gte]=…&createdAt[lte]=…`. Date-times must carry an explicit offset (e.g. `Z`); a bare date (`YYYY-MM-DD`) is read as UTC midnight.
+         *
+         */
+        createdAt?: {
+            gte?: string;
+            lte?: string;
+        };
+        /**
+         * Restrict by last-update date, as RFC 3339 date-times: `updatedAt[gte]=…&updatedAt[lte]=…`. Useful for incremental sync. Date-times must carry an explicit offset (e.g. `Z`); a bare date (`YYYY-MM-DD`) is read as UTC midnight.
+         *
+         */
+        updatedAt?: {
+            gte?: string;
+            lte?: string;
+        };
+        /**
+         * Restrict by the date OpenAgenda last WROTE inventory on the event — the write clock carried by `availabilityUpdatedAt`, not the rows' own `syncedAt`. As RFC 3339 date-times: `availabilityUpdatedAt[gte]=…&availabilityUpdatedAt[lte]=…`. The inventory counterpart of `updatedAt`, for a consumer following availability: pair it with `sort=availabilityUpdatedAt.asc` and a watermark. Events that never received availability carry no stamp and never match — following inventory does not mean paging through the whole corpus. Same date-time rules as `updatedAt`.
+         *
+         */
+        availabilityUpdatedAt?: {
+            gte?: string;
+            lte?: string;
+        };
+        /**
+         * Restrict to events whose intended audience age range overlaps the given bounds, in years: `age[gte]=7&age[lte]=12`.
+         *
+         */
+        age?: {
+            gte?: number;
+            lte?: number;
+        };
+    };
+    url: '/events';
+};
+
+export type EventsListErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+};
+
+export type EventsListError = EventsListErrors[keyof EventsListErrors];
+
+export type EventsListResponses = {
+    /**
+     * A page of events.
+     */
+    200: EventList;
+};
+
+export type EventsListResponse = EventsListResponses[keyof EventsListResponses];
 
 export type AgendasEventsListData = {
     body?: never;
