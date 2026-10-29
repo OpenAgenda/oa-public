@@ -843,7 +843,7 @@ export type Timing = {
      * The reason is that such a write cannot be told apart from the inventory it merely transports: a connector writes between the moment a client reads an event and the moment its save arrives, so a row absent from that save may be one the client never saw rather than one it means to drop. The endpoint writes under a compare-and-swap and has no such ambiguity.
      * A CLIENT SHOULD THEREFORE OMIT THE FIELD when saving an event it has just read: an occurrence whose entry does not mention `availability` keeps its stored rows. Omitting the FIELD is safe; omitting the OCCURRENCE is not — a timings write is a full replacement, and an occurrence no incoming entry claims is deleted along with its inventory. Sending the rows back is not merely useless, it is what pushes a read-modify-write past the 100 kB body limit of the ordinary event routes: measured, a payload crosses it at about 500 occurrences carrying one row each, or 300 carrying two.
      * AN OCCURRENCE THE EVENT DOES NOT HAVE YET is the exception, and the only way an ordinary write stores inventory: it has no stored rows to protect, so the rows sent with it are kept — provided ticketing is enabled on the agenda, which is checked for exactly this case and answers `422` `offers.disabled` otherwise. An event can thus be created with its inventory in a single call.
-     * Served wherever a `Timing` is: `timings[]`, and also `firstTiming` / `lastTiming` / `nextTiming`, which copy the occurrence whole — so a compact listing carries the inventory of its next date.
+     * SERVED IN `timings[]` ONLY, and an earlier wording of this paragraph promised more: `firstTiming` / `lastTiming` / `nextTiming` copy the occurrence, and that copy used to carry the rows. It carried them AS SYNCED — nothing resolves a compact copy, and a compact listing does not even load the catalogue a sale window would be read from. Serving them there contradicted the rule stated above, that a row is served resolved or not at all, so the copies no longer carry the field. Read `timings[]` for inventory.
      *
      */
     availability?: Array<TimingAvailability>;
@@ -856,7 +856,17 @@ export type Timing = {
 export type TicketingProvider = 'billetweb' | 'eventbrite' | 'helloasso' | 'mapado' | 'weezevent' | 'passculture' | 'manual';
 
 /**
- * What one ticketing provider says about one occurrence. `status` is the provider's word as of `syncedAt`; the sale window is what lets a reader tell `notYetOnSale` and `salesClosed` from a stock answer, and `offersAggregate` recomputes that half at read time.
+ * What one ticketing provider says about one occurrence. THIS SCHEMA IS READ AND WRITTEN, and `status` does not mean the same thing in the two directions.
+ *
+ * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
+ *
+ * WHAT YOU RECEIVE is that word RESOLVED, as of the moment of the read: the provider's word of `syncedAt`, with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ *
+ * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
+ *
+ * A full event serves every row `soldOut`, with no exception: a row whose sale has not opened yet, one whose window has elapsed, and one whose provider shut its own channel are all served `soldOut`. The status is set on the whole event while stock is managed per provider, so it decides; for a visitor looking to book, the answer is the same in all three cases. Nothing is overwritten - the column keeps what the provider synced, and the next read of an event no longer full serves it again.
+ *
+ * WHAT TELLS YOU A ROW WAS DICTATED is the event's own `status`, in this same document: a decision taken on the whole event is served on the global field rather than copied onto every row. `onSaleFrom` and `onSaleThrough` are not that mark - they are a fact about the provider's channel, and under a dictating status they no longer explain the value you received. ASK FOR `status` IN YOUR FIELD SELECTION if you need the mark: a selection that leaves it out - `?if[]=uid,timings` - is served the dictated rows with nothing in the response saying so.
  *
  */
 export type TimingAvailability = {
@@ -885,14 +895,15 @@ export type TimingAvailability = {
      */
     onSaleThrough?: string;
     /**
-     * Provenance of a `salesClosed`: `true` when the provider itself shut the channel, `false` or absent when only the sale window elapsed. Decides whether a later read may reopen the row on the window alone.
+     * Provenance of a `salesClosed`: `true` when something other than the window shut the sale - the provider shutting its own channel, or the event's own `status` being `cancelled` - `false` or absent when only the sale window elapsed. Decides whether a later read may reopen the row on the window alone.
+     * SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was stored. A row served `soldOut` - including a full event's rows, where the provider had shut its own channel - `limited`, or `available` because its window reopened, carries no such flag: it would be the provenance of a closure the row does not serve. What was stored is kept in the column, it is what decides a later reopening, and a read that does serve `salesClosed` shows it again.
      *
      */
     closedBySource?: boolean;
 };
 
 /**
- * What the ticketing sources of this event add up to, computed on each read. `availability` is `null` when nothing can be said - every occurrence past, or no source carrying a usable status - and reflects the current time, except `soldOut` and `limited`, which reflect the last sync with the provider. `pricing` is a category rolled up from the sources' price lists and declared pricing.
+ * What the ticketing sources of this event add up to, computed on each read. `availability` is `null` when nothing can be said - every occurrence past, or no source carrying a usable status - and reflects the current time, except `soldOut` and `limited`, which reflect the last sync with the provider, and the answers the event's own `status` dictates whatever the clock says: `salesClosed` when it is `cancelled`, and `soldOut` when it is `full`, with no exception - sources that disagree, windows that have elapsed and sales that have not opened all included, since the status is global where the stock is not. `mixed` and `unknown` therefore never answer for a full event. `pricing` is a category rolled up from the sources' price lists and declared pricing.
  *
  */
 export type OffersAggregate = {
@@ -912,9 +923,10 @@ export type OffersAggregate = {
      */
     price?: OffersPrice;
     /**
-     * Where to book, one entry per ticketing source that carries a usable URL, in catalogue order. `null` when none does.
+     * Where to book, one entry per ticketing source that carries a usable URL, in catalogue order. `null` when none does, and on a cancelled event, whose sale no longer exists - the same read also adds no booking link to `registration`, though whatever the organiser stored there is left untouched.
      * The same URLs reach `registration` as `{type: link}` entries, but stripped of their source: that field lists ways to sign up, not a map of ticketing providers. A reader showing one line PER SOURCE — a per-date detail panel, say — could attach no URL to any line. This is that attribution, and nothing more.
-     * EVENT-LEVEL, NEVER PER DATE — a limit of what OpenAgenda stores and serves, not a claim about what ticketing services can do. An availability row cannot carry a URL (`TimingAvailability` is `additionalProperties: false`), and the only URL held for a source is the event-level one its connector wrote. A per-date link is constructible for at least some services — Mapado's booking site takes an `eventDate` parameter whose id is what a row's `sourceRef` is meant to carry — but building one per service belongs with the connectors, not here.
+     * EVENT-LEVEL, and that is a property of THIS field — not a limit of what OpenAgenda can hold, which is what an earlier wording of this paragraph claimed. A per-(date, provider) booking URL is part of the model and a connector can write one, through the **v2** event API. This API neither returns nor accepts it: the value is internal, `Timing` is `additionalProperties: false` here, and a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict schema check and its `422` `schema.unknown`. Same split as the availability endpoint, for which this document likewise declares no path.
+     * An availability row cannot carry one either (`TimingAvailability` is `additionalProperties: false`). So read `links` as "where this source sells this event", never "where this source sells this date" — even though a per-date link is constructible for some services, Mapado's booking site taking an `eventDate` parameter whose id is what a row's `sourceRef` is meant to carry.
      *
      */
     links?: Array<OffersLink> | null;
@@ -1185,7 +1197,7 @@ export type Agenda = {
      */
     officializedAt: string | null;
     /**
-     * Whether the agenda is private (not publicly listed).
+     * Whether the agenda is private.
      */
     private: boolean;
     /**
@@ -1515,6 +1527,7 @@ export type Event = {
      * A SECOND CURSOR, for inventory rather than catalogue.
      * An availability write does not move `updatedAt`: an inventory tick is not a content change, and a catalogue consumer paging on `updatedAt.asc` must not see an event resurface every time a seat is sold. This stamp moves instead, so availability stays followable on its own — `?sort=availabilityUpdatedAt.asc&availabilityUpdatedAt[gte]=<watermark>`.
      * Its value is the instant OpenAgenda last WROTE an availability row of this event — the write clock. It is not the rows' own `syncedAt`, which says when each provider was read and may sit behind another provider's row, so a max-of-`syncedAt` would not move forward at all for such a provider.
+     * IT ALSO MOVES WHEN THE EVENT'S OWN `status` CHANGES WHAT ITS ROWS SERVE, with no row written: entering `full` or `cancelled`, leaving either, and moving from one to the other. The three answers are three different things to an inventory consumer — a full event serves `soldOut` and keeps its booking links, a cancelled one serves `salesClosed` with `closedBySource: true` and no link at all — so each transition between them is news. An event carrying no availability row is never stamped by a status change: the field stays absent, as it is for the overwhelming majority.
      * THE STAMP IS TAKEN AT THE WRITE, THE DOCUMENT IS INDEXED AFTER, and the two orders can differ: an event stamped at t1 may be indexed after one stamped at t2 > t1, and a consumer that has already moved its watermark to t2 would never see it. Re-indexing is also best-effort — a failed resync is retried later, not at the instant of the write. So overlap rather than trust exhaustiveness: page with a watermark set a little behind the newest value you saw (a few minutes covers the ordinary case), and make your ingestion idempotent. Rows carry `syncedAt`, so re-reading one costs nothing.
      * ABSENT from an event that has never received availability, which is the overwhelming majority. A `[gte]` filter therefore excludes them naturally, which is the intent: following inventory should not mean paging through the whole corpus.
      * IT DOES NOT MOVE WHEN AN EVENT LEAVES. Deleting an event, or unpublishing it, is a catalogue change: it stamps `updatedAt` and leaves this one where it was. A consumer that follows inventory ALONE therefore keeps selling dates for an event that is gone — follow `updatedAt` as well, or re-read the events you hold, to see departures.
@@ -2435,7 +2448,7 @@ export type AgendaWritable = {
      */
     officializedAt: string | null;
     /**
-     * Whether the agenda is private (not publicly listed).
+     * Whether the agenda is private.
      */
     private: boolean;
     /**
@@ -2507,7 +2520,8 @@ export type EventListWritable = {
 };
 
 /**
- * Numeric uid of the agenda.
+ * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+ *
  */
 export type AgendaUid = number;
 
@@ -3013,7 +3027,8 @@ export type AgendasGetData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -3051,7 +3066,8 @@ export type AgendasOverviewData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -3318,7 +3334,8 @@ export type AgendasEventsListData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -3571,7 +3588,8 @@ export type AgendasEventsCreateData = {
     body: EventInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -3618,7 +3636,8 @@ export type AgendasEventsValidateData = {
     body: EventInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -3665,7 +3684,8 @@ export type AgendasEventsDeleteData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -3707,7 +3727,8 @@ export type AgendasEventsGetData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -3749,7 +3770,8 @@ export type AgendasEventsPatchData = {
     body: EventPatch;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -3806,7 +3828,8 @@ export type AgendasEventsUpdateData = {
     body: EventInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -3863,7 +3886,8 @@ export type AgendasEventsDeleteByExtIdData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -3911,7 +3935,8 @@ export type AgendasEventsGetByExtIdData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -3959,7 +3984,8 @@ export type AgendasEventsPatchByExtIdData = {
     body: EventPatch;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -4016,7 +4042,8 @@ export type AgendasEventsSetByExtIdData = {
     body: EventInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -4077,7 +4104,8 @@ export type AgendasEventsFacetsData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4366,7 +4394,8 @@ export type AgendasEventsFacetsReportData = {
     body: FacetReportRequest;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4409,7 +4438,8 @@ export type AgendasEventsSchemaData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4518,7 +4548,8 @@ export type AgendasUploadsCreateData = {
     };
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4565,7 +4596,8 @@ export type AgendasUploadsCreateTicketData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4651,7 +4683,8 @@ export type AgendasLocationsListData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4754,7 +4787,8 @@ export type AgendasLocationsCreateData = {
     body: LocationInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4801,7 +4835,8 @@ export type AgendasLocationsValidateData = {
     body: LocationInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4848,7 +4883,8 @@ export type AgendasLocationsSettingsData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
@@ -4886,7 +4922,8 @@ export type AgendasLocationsDeleteByExtIdData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -4940,7 +4977,8 @@ export type AgendasLocationsGetByExtIdData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -4994,7 +5032,8 @@ export type AgendasLocationsPatchByExtIdData = {
     body: LocationPatch;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -5052,7 +5091,8 @@ export type AgendasLocationsSetByExtIdData = {
     body: LocationInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -5114,7 +5154,8 @@ export type AgendasLocationsDeleteData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -5162,7 +5203,8 @@ export type AgendasLocationsGetData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -5210,7 +5252,8 @@ export type AgendasLocationsPatchData = {
     body: LocationPatch;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
@@ -5268,7 +5311,8 @@ export type AgendasLocationsUpdateData = {
     body: LocationInput;
     path: {
         /**
-         * Numeric uid of the agenda.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
         /**
