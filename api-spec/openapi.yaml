@@ -142,7 +142,8 @@ paths:
         Returns a cursor-paginated list of agendas. Pass the `after`
         cursor returned in `pagination.after` to fetch the next page,
         with the same filters. Private agendas and agendas not indexed in
-        public search are absent from this list.
+        public search are absent from this list. With an API key limited to
+        a list of agendas, only those agendas appear, whatever the filters.
 
 
         Unknown or malformed filter values answer `400`, with per-field
@@ -1384,7 +1385,8 @@ paths:
         authenticated user is a member of, with their role on each.
         Private agendas the user belongs to ARE included (each item
         carries a `private` flag), and so are agendas not indexed in
-        public search.
+        public search. With an API key limited to a list of agendas, the
+        list holds only the memberships in those agendas.
       security:
         - secretKey: []
         - oauth2:
@@ -2608,6 +2610,7 @@ paths:
           key expired,
           key disabled,
           key scopes,
+          key agendas,
           introspect,
         ]
       x-codeSamples:
@@ -3945,6 +3948,7 @@ components:
                   read_only_credential,
                   insufficient_scope,
                   transverse_access_required,
+                  agenda_not_granted,
                   forbidden,
                   not_found,
                   service_unavailable,
@@ -3956,6 +3960,9 @@ components:
                   403 - the credential lacks the scope this operation declares
                 transverse_access_required: >-
                   403 - the account is not given the search across agendas
+                agenda_not_granted: >-
+                  403 - the API key is limited to a list of agendas, and this
+                  operation reaches outside it
                 forbidden: 403 - any other refusal of an authenticated caller
             message:
               type: string
@@ -4104,7 +4111,7 @@ components:
     VerifiedKey:
       type: object
       description: What a working key is and what it may do.
-      required: [type, owner, scopes, expiresAt]
+      required: [type, owner, scopes, agendas, expiresAt]
       additionalProperties: false
       properties:
         type:
@@ -4124,6 +4131,14 @@ components:
             The scopes the key is restricted to. `null` when the key declares
             no scopes of its own, so that its `type` alone bounds what it can
             do.
+        agendas:
+          type: [array, 'null']
+          items:
+            type: integer
+            format: int64
+          description: >
+            The uids of the agendas the key is limited to and can read. `null`
+            when the key is not limited to a list of agendas.
         expiresAt:
           type: [string, 'null']
           format: date-time

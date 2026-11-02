@@ -12,7 +12,7 @@ export type Error = {
         /**
          * Stable, machine-readable error code.
          */
-        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'forbidden' | 'not_found' | 'service_unavailable';
+        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'service_unavailable';
         /**
          * Human-readable explanation.
          */
@@ -115,6 +115,11 @@ export type VerifiedKey = {
      *
      */
     scopes: Array<string> | null;
+    /**
+     * The uids of the agendas the key is limited to and can read. `null` when the key is not limited to a list of agendas.
+     *
+     */
+    agendas: Array<number> | null;
     /**
      * The instant the key stops authenticating, or `null` when it does not expire.
      *

@@ -13,6 +13,7 @@ export const zError = z.object({
             'read_only_credential',
             'insufficient_scope',
             'transverse_access_required',
+            'agenda_not_granted',
             'forbidden',
             'not_found',
             'service_unavailable'
@@ -82,6 +83,7 @@ export const zVerifiedKey = z.object({
     ]),
     owner: zKeyOwner,
     scopes: z.array(z.string()).nullable(),
+    agendas: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).nullable(),
     expiresAt: z.string().datetime({ offset: true }).nullable()
 });
 
