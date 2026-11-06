@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import * as url from 'node:url';
-import { fromMarkdownToHTML } from '../src/index.js';
+import { fromMarkdownToHTML, USER_CONTENT } from '../src/index.js';
 
 const __dirname = url.fileURLToPath(new URL('.', import.meta.url));
 
@@ -125,6 +125,120 @@ describe('fromMarkdownToHTML', () => {
         ),
       ).toBe(
         '<p>Un site qui marche à peu près: <a href="https://openagenda.com">OpenAgenda</a></p>\n',
+      );
+    });
+  });
+
+  describe('externalLinkRel option', () => {
+    const relOf = (html) => /rel="([^"]*)"/.exec(html)?.[1];
+
+    test('without it, links carry no rel - the output is unchanged', () => {
+      expect(relOf(fromMarkdownToHTML('[x](https://example.com)'))).toBe(
+        undefined,
+      );
+    });
+
+    test('sets it on a markdown link that leaves the site', () => {
+      expect(
+        relOf(fromMarkdownToHTML('[x](https://example.com/a)', USER_CONTENT)),
+      ).toBe('ugc nofollow');
+      expect(
+        relOf(fromMarkdownToHTML('<https://example.com>', USER_CONTENT)),
+      ).toBe('ugc nofollow');
+    });
+
+    // marked's link renderer never sees an `<a>` written as raw HTML.
+    test('sets it on a raw HTML link too, keeping the tokens there', () => {
+      expect(
+        relOf(
+          fromMarkdownToHTML(
+            '<a href="https://example.com" rel="noopener">x</a>',
+            USER_CONTENT,
+          ),
+        ),
+      ).toBe('noopener ugc nofollow');
+    });
+
+    test('leaves the links that stay on the site alone', () => {
+      expect(relOf(fromMarkdownToHTML('[x](/agendas)', USER_CONTENT))).toBe(
+        undefined,
+      );
+      expect(relOf(fromMarkdownToHTML('[x](#top)', USER_CONTENT))).toBe(
+        undefined,
+      );
+      expect(
+        relOf(fromMarkdownToHTML('[x](mailto:a@example.com)', USER_CONTENT)),
+      ).toBe(undefined);
+      expect(
+        relOf(
+          fromMarkdownToHTML('[x](https://openagenda.com/a)', {
+            ...USER_CONTENT,
+            selfDomain: 'https://openagenda.com',
+          }),
+        ),
+      ).toBe(undefined);
+    });
+
+    test('combines with selfDomain', () => {
+      expect(
+        fromMarkdownToHTML('[x](https://example.com)', {
+          ...USER_CONTENT,
+          selfDomain: 'https://openagenda.com',
+        }),
+      ).toBe(
+        '<p><a href="https://example.com" target="_blank" rel="ugc nofollow">x</a></p>\n',
+      );
+    });
+
+    // Raw HTML a browser still follows off the site, written to slip past a
+    // check on the literal attribute.
+    test('sets it on the raw HTML forms a browser reads as leaving', () => {
+      for (const md of [
+        '<a href=" https://example.com">x</a>',
+        '<a href="https:\\\\example.com">x</a>',
+        '<a href="HTTPS://example.com">x</a>',
+        '<a href="//example.com">x</a>',
+        '<svg><a href="https://example.com"><text>x</text></a></svg>',
+        '<map name="m"><area href="https://example.com" alt="x"></map>',
+      ]) {
+        expect([md, relOf(fromMarkdownToHTML(md, USER_CONTENT))]).toEqual([
+          md,
+          'ugc nofollow',
+        ]);
+      }
+    });
+
+    test('tells its own host apart whatever its case or scheme', () => {
+      for (const href of [
+        'HTTPS://openagenda.com/a',
+        '//openagenda.com/a',
+        'https://OpenAgenda.com/a',
+      ]) {
+        expect(
+          relOf(
+            fromMarkdownToHTML(`<a href="${href}">x</a>`, {
+              ...USER_CONTENT,
+              selfDomain: 'https://openagenda.com/',
+            }),
+          ),
+        ).toBe(undefined);
+      }
+    });
+
+    test('refuses to do nothing without sanitizing', () => {
+      expect(() =>
+        fromMarkdownToHTML('[x](https://example.com)', {
+          ...USER_CONTENT,
+          sanitize: false,
+        })).toThrow('externalLinkRel needs sanitize');
+    });
+
+    // The hook lives on DOMPurify's shared instance.
+    test('does not outlive its call', () => {
+      fromMarkdownToHTML('[x](https://example.com)', USER_CONTENT);
+
+      expect(relOf(fromMarkdownToHTML('[x](https://example.com)'))).toBe(
+        undefined,
       );
     });
   });
