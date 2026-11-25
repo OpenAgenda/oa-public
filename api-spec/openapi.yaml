@@ -5676,7 +5676,75 @@ components:
 
     Timing:
       type: object
-      description: One occurrence of an event.
+      description: >
+        One occurrence of an event, as SERVED. A write sends `TimingInput`:
+        the same occurrence, whose inventory rows are the provider's raw
+        word rather than the resolved value a read serves.
+      required: [begin, end]
+      additionalProperties: false
+      properties:
+        begin:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        id:
+          type: string
+          pattern: '^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$'
+          description: >
+            Stable identifier of this occurrence, kept across writes so a link
+            to a single date keeps working when the event is edited. Absent
+            (rather than `null`) when none has been assigned. The server never
+            moves a stored `id` to another occurrence; an occurrence it cannot
+            match to a stored one receives a fresh `id`.
+            How a write names or keeps it is described on `TimingInput.id`.
+        sourceRef:
+          type: string
+          maxLength: 255
+          description: >
+            Your own key for this occurrence, opaque to OpenAgenda and stored as
+            sent. On a resync, an occurrence carrying the same `sourceRef` keeps
+            its `id` even when its dates moved, which is how a connector holds
+            on to an occurrence it has already published. Two occurrences of
+            the same event sharing a `sourceRef` are both treated as new.
+        availability:
+          type: array
+          maxItems: 7
+          description: >
+            The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER —
+            the same occurrence can be sold out on pass Culture and open to the
+            general public. At most one row per provider, so never more rows than
+            the `provider` enum has values. Absent on an occurrence that never
+            received any; `[]` is a value the field can hold, since an empty array
+            sent with an occurrence the event does not have yet is stored and
+            served as such.
+
+
+            EACH ROW IS SERVED RESOLVED, as of the moment of the read: see
+            `TimingAvailability`. How rows are written - by the availability
+            endpoint, or seeded by an ordinary event write - is described on
+            `TimingInput.availability`, where a row is the provider's raw
+            word.
+
+
+            SERVED IN `timings[]` ONLY, and an earlier wording of this
+            paragraph promised more: `firstTiming` / `lastTiming` /
+            `nextTiming` copy the occurrence, and that copy used to carry the
+            rows. It carried them AS SYNCED — nothing resolves a compact copy,
+            and a compact listing does not even load the catalogue a sale
+            window would be read from. Serving them there contradicted the
+            rule stated above, that a row is served resolved or not at all, so
+            the copies no longer carry the field. Read `timings[]` for
+            inventory.
+          items:
+            $ref: '#/components/schemas/TimingAvailability'
+
+    TimingInput:
+      type: object
+      description: >
+        One occurrence of an event, as WRITTEN. A read serves it as `Timing`,
+        with its inventory rows resolved.
       required: [begin, end]
       additionalProperties: false
       properties:
@@ -5804,18 +5872,8 @@ components:
             enabled on the agenda, which is checked for exactly this case and
             answers `422` `offers.disabled` otherwise. An event can thus be created
             with its inventory in a single call.
-
-            SERVED IN `timings[]` ONLY, and an earlier wording of this
-            paragraph promised more: `firstTiming` / `lastTiming` /
-            `nextTiming` copy the occurrence, and that copy used to carry the
-            rows. It carried them AS SYNCED — nothing resolves a compact copy,
-            and a compact listing does not even load the catalogue a sale
-            window would be read from. Serving them there contradicted the
-            rule stated above, that a row is served resolved or not at all, so
-            the copies no longer carry the field. Read `timings[]` for
-            inventory.
           items:
-            $ref: '#/components/schemas/TimingAvailability'
+            $ref: '#/components/schemas/TimingAvailabilityInput'
 
     TicketingProvider:
       type: string
@@ -5839,20 +5897,14 @@ components:
       required: [provider, status, syncedAt]
       additionalProperties: false
       description: >
-        What one ticketing provider says about one occurrence. THIS SCHEMA IS
-        READ AND WRITTEN, and `status` does not mean the same thing in the two
-        directions.
+        What one ticketing provider says about one occurrence, as SERVED.
+        What a connector writes is the provider's raw word: see
+        `TimingAvailabilityInput`. `status` does not mean the same thing in
+        the two shapes.
 
 
-        WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply
-        the sale window to it yourself: send `available` with its bounds and let
-        every read derive the window half from them. A connector that
-        pre-resolves its own window stores a value that is already stale the
-        moment the window moves, and the server re-derives on top of it.
-
-
-        WHAT YOU RECEIVE is that word RESOLVED, as of the moment of the read:
-        the provider's word of `syncedAt`, with the sale window already applied
+        WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of
+        the moment of the read: with the sale window already applied
         to it and the event's own `status` already answered over it. Take it as
         final. `onSaleFrom` and `onSaleThrough` say what produced it, and
         re-applying them to the value you received contradicts it - a full
@@ -5910,6 +5962,70 @@ components:
             When the connector READ this at the provider, with an explicit
             offset. A fact about the data, not about the feed: the event's
             `availabilityUpdatedAt` is set by the write, not by this stamp.
+        sourceRef:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: >
+            The provider's own key for this occurrence (a session, a stock, a
+            series child). Opaque to OpenAgenda.
+        onSaleFrom:
+          type: string
+          format: date-time
+        onSaleThrough:
+          type: string
+          format: date-time
+          description: At or after `onSaleFrom` when both are set.
+        closedBySource:
+          type: boolean
+          description: >
+            Provenance of a `salesClosed`: `true` when something other than the
+            window shut the sale - the provider shutting its own channel, or the
+            event's own `status` being `cancelled` - `false` or absent when only
+            the sale window elapsed. Decides whether a later read may reopen the
+            row on the window alone.
+
+            SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was
+            stored. A row served `soldOut` - including a full event's rows,
+            where the provider had shut its own channel - `limited`, or
+            `available` because its window reopened, carries no such flag: it
+            would be the provenance of a closure the row does not serve. What
+            was stored is kept in the column, it is what decides a later
+            reopening, and a read that does serve `salesClosed` shows it again.
+
+    TimingAvailabilityInput:
+      type: object
+      required: [provider, status, syncedAt]
+      additionalProperties: false
+      description: >
+        What one ticketing provider says about one occurrence, as WRITTEN.
+        A read serves it resolved: see `TimingAvailability`.
+
+
+        WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply
+        the sale window to it yourself: send `available` with its bounds and let
+        every read derive the window half from them. A connector that
+        pre-resolves its own window stores a value that is already stale the
+        moment the window moves, and the server re-derives on top of it.
+      properties:
+        provider:
+          allOf:
+            - $ref: '#/components/schemas/TicketingProvider'
+          description: Which ticketing source this row belongs to.
+        status:
+          type: string
+          enum:
+            [available, limited, soldOut, notYetOnSale, salesClosed, unknown]
+          description: >
+            `mixed` never appears here — it only exists on the aggregate, where
+            occurrences may disagree.
+        syncedAt:
+          type: string
+          format: date-time
+          description: >
+            When the connector READ this at the provider, with an explicit
+            offset. A fact about the data, not about the feed: the event's
+            `availabilityUpdatedAt` is set by the write, not by this stamp.
             Must not be in the future.
         sourceRef:
           type: string
@@ -5933,14 +6049,6 @@ components:
             event's own `status` being `cancelled` - `false` or absent when only
             the sale window elapsed. Decides whether a later read may reopen the
             row on the window alone.
-
-            SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was
-            stored. A row served `soldOut` - including a full event's rows,
-            where the provider had shut its own channel - `limited`, or
-            `available` because its window reopened, carries no such flag: it
-            would be the provenance of a closure the row does not serve. What
-            was stored is kept in the column, it is what decides a later
-            reopening, and a read that does serve `salesClosed` shows it again.
 
     OffersSource:
       type: object
@@ -6152,7 +6260,7 @@ components:
             this paragraph claimed. A per-(date, provider) booking URL is part
             of the model and a connector can write one, through the **v2**
             event API. This API neither returns nor accepts it: the value is
-            internal, `Timing` is `additionalProperties: false` here, and a
+            internal, `TimingInput` is `additionalProperties: false` here, and a
             body carrying one is refused. WHICH refusal depends on the agenda:
             ticketing is gated per agenda and that gate speaks first, so an
             agenda without it answers `422` `offers.disabled` for the whole
@@ -6168,13 +6276,12 @@ components:
             `additionalProperties: false` and a consumer validating against
             this document would reject the row.
 
-            Declaring it needs the read/write split this document applies
-            everywhere else and not here: `Timing` and `TimingAvailability` are
-            reached by both the request bodies and the responses — the schema
-            says so itself — so a `readOnly` field on either offers a field the
-            API refuses. Splitting them is a contract change of its own, and
-            until it lands, read `links` as "where this source sells this
-            event", never "where this source sells this date".
+            The read and write shapes of an occurrence are now separate
+            (`Timing` / `TimingInput`, `TimingAvailability` /
+            `TimingAvailabilityInput`), which is what declaring it on the
+            served row needed; until it is declared, read `links` as "where
+            this source sells this event", never "where this source sells this
+            date".
           items:
             $ref: '#/components/schemas/OffersLink'
 
@@ -7722,7 +7829,7 @@ components:
             The event's occurrences. Required for a publishable event; the
             server enforces the exact requirement for the target agenda.
           items:
-            $ref: '#/components/schemas/Timing'
+            $ref: '#/components/schemas/TimingInput'
         availabilityAuthority:
           type: [array, 'null']
           maxItems: 7
@@ -7801,7 +7908,7 @@ components:
 
             It settles the contract question, not the one of scale: large or
             frequent inventory syncs still belong on the availability endpoint
-            (see `Timing.availability`), since the ordinary event routes cap the
+            (see `TimingInput.availability`), since the ordinary event routes cap the
             body at 100 kB and validate the whole compiled event.
         location:
           description: >
@@ -7892,7 +7999,7 @@ components:
         timings:
           type: array
           items:
-            $ref: '#/components/schemas/Timing'
+            $ref: '#/components/schemas/TimingInput'
         availabilityAuthority:
           type: [array, 'null']
           maxItems: 7
@@ -7971,7 +8078,7 @@ components:
 
             It settles the contract question, not the one of scale: large or
             frequent inventory syncs still belong on the availability endpoint
-            (see `Timing.availability`), since the ordinary event routes cap the
+            (see `TimingInput.availability`), since the ordinary event routes cap the
             body at 100 kB and validate the whole compiled event.
         location:
           oneOf:
