@@ -211,12 +211,8 @@ describe('searchOperations', () => {
   // to surface the wrong operation for plain-language queries.
   it('does not let a short fuzzy match surface the wrong op', () => {
     // "show" must NOT fuzzy-match the facets keyword "how" — a listing query
-    // stays on the listing ops.
-    expect(
-      searchOperations('show events')
-        .slice(0, 2)
-        .map((op) => op.id),
-    ).toEqual(['events.list', 'agendas.events.list']);
+    // stays on the listing op.
+    expect(searchOperations('show events')[0].id).toBe('agendas.events.list');
   });
 
   // Queries as the models send them, read from the recorded runs, each with
@@ -318,14 +314,6 @@ describe('searchOperations', () => {
     ['show me the events of my agenda', 'agendas.events.list'],
     ['which agendas am i a member of', 'me.agendas.list'],
     ['find my agenda', 'me.agendas.list'],
-    ['what is my role on this agenda', 'me.agendas.get'],
-    ['list the members of an agenda', 'agendas.members.list'],
-    ['how many contributors does this agenda have', 'agendas.members.list'],
-    ['who moderates this agenda', 'agendas.members.list'],
-    ['pending invitations', 'agendas.members.list'],
-    ['which member contributed the most events', 'agendas.members.list'],
-    ['get a member', 'agendas.members.get'],
-    ['events pending moderation', 'agendas.events.list'],
     ['find an agenda', 'agendas.list'],
     ['add a new event', 'agendas.events.create'],
     ['remove an event', 'agendas.events.delete'],
@@ -338,25 +326,9 @@ describe('searchOperations', () => {
     expect(payload).toContain(`### ${id}\n`);
   });
 
-  // Two operations list events: an agenda's, and the search across agendas,
-  // whose shorter id and keywords rank it first on a bare "events". An
-  // agenda's list stays on a rich card right behind it. The search across
-  // agendas is reserved to a few accounts, so the order is pinned: a change
-  // either way is a decision to make, not a drift.
-  it('ranks the two listing ops first for the bare resource term', () => {
-    expect(
-      searchOperations('events')
-        .slice(0, 2)
-        .map((op) => op.id),
-    ).toEqual(['events.list', 'agendas.events.list']);
+  it('ranks the listing op first for the bare resource term', () => {
+    expect(searchOperations('events')[0].id).toBe('agendas.events.list');
   });
-
-  it.each(['events across all agendas', 'search events everywhere'])(
-    'ranks the search across agendas first for %p',
-    (query) => {
-      expect(searchOperations(query)[0].id).toBe('events.list');
-    },
-  );
 
   it('does not let cross-referenced ids in prose distort ranking', () => {
     // The facets description mentions `agendas.events.list`; a bare "agendas"
@@ -689,7 +661,7 @@ describe('request body (derived from the contract)', () => {
   });
 
   it('marks a required body field in its component definition', () => {
-    expect(renderComponentDef('TimingInput')).toContain(
+    expect(renderComponentDef('Timing')).toContain(
       '- begin (string, required)',
     );
   });
@@ -1796,7 +1768,7 @@ describe('renderComponentDef', () => {
 
   it('carries a field pattern, which says the string is not free-form', () => {
     // A patterned parameter already travels with its regex; a patterned FIELD
-    // needs it more, because fields go in a request body. `TimingInput.id` is six
+    // needs it more, because fields go in a request body. `Timing.id` is six
     // Crockford base32 characters and rides in six event writes: typed
     // `string` alone, the caller invents a value the API answers 422 to.
     const { definitions } = renderEverything({

@@ -627,8 +627,7 @@ stats numériques (number/integer → `additionalFieldMetrics`). Multi-champ « 
   avant d'agréger : seuls les champs lisibles au niveau du caller sont demandés. La sécurité est
   **structurelle** (le champ restreint n'entre jamais dans l'agrégation), pas un post-filtrage.
 - **Accès** : `loadSearchAccess(core, uid, {userUid, agendaKey})` (réutilisé tel quel) → pk = `null`,
-  **coercé en `'public'`** pour la lecture ; agenda-key = `reader` en v3 (`administrator` en v2,
-  qui le déclare) ; membre = son rôle.
+  **coercé en `'public'`** pour la lecture ; agenda-key = `administrator` ; membre = son rôle.
 - **Mono-champ × N** : une agrégation `{type, field, key:'<facet>:<field>'}` par champ retenu (clés
   distinctes), assemblées en map `{ <field>: … }`. Compteurs : `{label, values:[{value,label,count}]}`
   (value = id d'option ou `true`/`false` ; label d'option fourni par l'agrég, `null` pour les booléens ;

@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgendasEventsCreateData, AgendasEventsCreateErrors, AgendasEventsCreateResponses, AgendasEventsDeleteByExtIdData, AgendasEventsDeleteByExtIdErrors, AgendasEventsDeleteByExtIdResponses, AgendasEventsDeleteData, AgendasEventsDeleteErrors, AgendasEventsDeleteResponses, AgendasEventsFacetsData, AgendasEventsFacetsErrors, AgendasEventsFacetsReportData, AgendasEventsFacetsReportErrors, AgendasEventsFacetsReportResponses, AgendasEventsFacetsResponses, AgendasEventsGetByExtIdData, AgendasEventsGetByExtIdErrors, AgendasEventsGetByExtIdResponses, AgendasEventsGetData, AgendasEventsGetErrors, AgendasEventsGetResponses, AgendasEventsListData, AgendasEventsListErrors, AgendasEventsListResponses, AgendasEventsPatchByExtIdData, AgendasEventsPatchByExtIdErrors, AgendasEventsPatchByExtIdResponses, AgendasEventsPatchData, AgendasEventsPatchErrors, AgendasEventsPatchResponses, AgendasEventsSchemaData, AgendasEventsSchemaErrors, AgendasEventsSchemaResponses, AgendasEventsSetByExtIdData, AgendasEventsSetByExtIdErrors, AgendasEventsSetByExtIdResponses, AgendasEventsUpdateData, AgendasEventsUpdateErrors, AgendasEventsUpdateResponses, AgendasEventsValidateData, AgendasEventsValidateErrors, AgendasEventsValidateResponses, AgendasGetData, AgendasGetErrors, AgendasGetResponses, AgendasListData, AgendasListErrors, AgendasListResponses, AgendasLocationsCreateData, AgendasLocationsCreateErrors, AgendasLocationsCreateResponses, AgendasLocationsDeleteByExtIdData, AgendasLocationsDeleteByExtIdErrors, AgendasLocationsDeleteByExtIdResponses, AgendasLocationsDeleteData, AgendasLocationsDeleteErrors, AgendasLocationsDeleteResponses, AgendasLocationsGetByExtIdData, AgendasLocationsGetByExtIdErrors, AgendasLocationsGetByExtIdResponses, AgendasLocationsGetData, AgendasLocationsGetErrors, AgendasLocationsGetResponses, AgendasLocationsListData, AgendasLocationsListErrors, AgendasLocationsListResponses, AgendasLocationsPatchByExtIdData, AgendasLocationsPatchByExtIdErrors, AgendasLocationsPatchByExtIdResponses, AgendasLocationsPatchData, AgendasLocationsPatchErrors, AgendasLocationsPatchResponses, AgendasLocationsSetByExtIdData, AgendasLocationsSetByExtIdErrors, AgendasLocationsSetByExtIdResponses, AgendasLocationsSettingsData, AgendasLocationsSettingsErrors, AgendasLocationsSettingsResponses, AgendasLocationsUpdateData, AgendasLocationsUpdateErrors, AgendasLocationsUpdateResponses, AgendasLocationsValidateData, AgendasLocationsValidateErrors, AgendasLocationsValidateResponses, AgendasMembersGetData, AgendasMembersGetErrors, AgendasMembersGetResponses, AgendasMembersListData, AgendasMembersListErrors, AgendasMembersListResponses, AgendasOverviewData, AgendasOverviewErrors, AgendasOverviewResponses, AgendasUploadsCreateData, AgendasUploadsCreateErrors, AgendasUploadsCreateResponses, AgendasUploadsCreateTicketData, AgendasUploadsCreateTicketErrors, AgendasUploadsCreateTicketResponses, EventsListData, EventsListErrors, EventsListResponses, GeocodingReverseData, GeocodingReverseErrors, GeocodingReverseResponses, GeocodingSearchData, GeocodingSearchErrors, GeocodingSearchResponses, KeysVerifyData, KeysVerifyErrors, KeysVerifyResponses, MeAgendasGetData, MeAgendasGetErrors, MeAgendasGetResponses, MeAgendasListData, MeAgendasListErrors, MeAgendasListResponses, NetworksListData, NetworksListErrors, NetworksListResponses, UploadsStagedData, UploadsStagedErrors, UploadsStagedResponses } from './types.gen';
+import type { AgendasEventsCreateData, AgendasEventsCreateErrors, AgendasEventsCreateResponses, AgendasEventsDeleteByExtIdData, AgendasEventsDeleteByExtIdErrors, AgendasEventsDeleteByExtIdResponses, AgendasEventsDeleteData, AgendasEventsDeleteErrors, AgendasEventsDeleteResponses, AgendasEventsFacetsData, AgendasEventsFacetsErrors, AgendasEventsFacetsReportData, AgendasEventsFacetsReportErrors, AgendasEventsFacetsReportResponses, AgendasEventsFacetsResponses, AgendasEventsGetByExtIdData, AgendasEventsGetByExtIdErrors, AgendasEventsGetByExtIdResponses, AgendasEventsGetData, AgendasEventsGetErrors, AgendasEventsGetResponses, AgendasEventsListData, AgendasEventsListErrors, AgendasEventsListResponses, AgendasEventsPatchByExtIdData, AgendasEventsPatchByExtIdErrors, AgendasEventsPatchByExtIdResponses, AgendasEventsPatchData, AgendasEventsPatchErrors, AgendasEventsPatchResponses, AgendasEventsSchemaData, AgendasEventsSchemaErrors, AgendasEventsSchemaResponses, AgendasEventsSetByExtIdData, AgendasEventsSetByExtIdErrors, AgendasEventsSetByExtIdResponses, AgendasEventsUpdateData, AgendasEventsUpdateErrors, AgendasEventsUpdateResponses, AgendasEventsValidateData, AgendasEventsValidateErrors, AgendasEventsValidateResponses, AgendasGetData, AgendasGetErrors, AgendasGetResponses, AgendasListData, AgendasListErrors, AgendasListResponses, AgendasLocationsCreateData, AgendasLocationsCreateErrors, AgendasLocationsCreateResponses, AgendasLocationsDeleteByExtIdData, AgendasLocationsDeleteByExtIdErrors, AgendasLocationsDeleteByExtIdResponses, AgendasLocationsDeleteData, AgendasLocationsDeleteErrors, AgendasLocationsDeleteResponses, AgendasLocationsGetByExtIdData, AgendasLocationsGetByExtIdErrors, AgendasLocationsGetByExtIdResponses, AgendasLocationsGetData, AgendasLocationsGetErrors, AgendasLocationsGetResponses, AgendasLocationsListData, AgendasLocationsListErrors, AgendasLocationsListResponses, AgendasLocationsPatchByExtIdData, AgendasLocationsPatchByExtIdErrors, AgendasLocationsPatchByExtIdResponses, AgendasLocationsPatchData, AgendasLocationsPatchErrors, AgendasLocationsPatchResponses, AgendasLocationsSetByExtIdData, AgendasLocationsSetByExtIdErrors, AgendasLocationsSetByExtIdResponses, AgendasLocationsSettingsData, AgendasLocationsSettingsErrors, AgendasLocationsSettingsResponses, AgendasLocationsUpdateData, AgendasLocationsUpdateErrors, AgendasLocationsUpdateResponses, AgendasLocationsValidateData, AgendasLocationsValidateErrors, AgendasLocationsValidateResponses, AgendasOverviewData, AgendasOverviewErrors, AgendasOverviewResponses, AgendasUploadsCreateData, AgendasUploadsCreateErrors, AgendasUploadsCreateResponses, AgendasUploadsCreateTicketData, AgendasUploadsCreateTicketErrors, AgendasUploadsCreateTicketResponses, GeocodingReverseData, GeocodingReverseErrors, GeocodingReverseResponses, GeocodingSearchData, GeocodingSearchErrors, GeocodingSearchResponses, KeysVerifyData, KeysVerifyErrors, KeysVerifyResponses, MeAgendasListData, MeAgendasListErrors, MeAgendasListResponses, NetworksListData, NetworksListErrors, NetworksListResponses, UploadsStagedData, UploadsStagedErrors, UploadsStagedResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -52,7 +52,7 @@ export class Events extends HeyApiClient {
      *
      * Returns a cursor-paginated list of events for the given agenda. Pass the `after` cursor returned in `pagination.after` to fetch the next page, with the same filters.
      *
-     * Only published events are listed. Unknown or malformed filter values answer `400`, with per-field context under `error.errors`. An unrecognized top-level query parameter is ignored.
+     * Only published events are listed, unless `state` asks for other moderation states. Unknown or malformed filter values answer `400`, with per-field context under `error.errors`. An unrecognized top-level query parameter is ignored.
      *
      * A location's administrative levels go from `adminLevel1`, the largest division of its country, to `adminLevel6`, the smallest; what each one is depends on the country, and `adminLevel4` is the municipality.
      *
@@ -267,7 +267,7 @@ export class Events extends HeyApiClient {
      *
      * The agenda's own fields (its categories, labels…) are faceted by `additionalFields` - request it too for an agenda-wide stats overview (`additionalFieldMetrics` covers its numeric fields). The fields themselves are declared by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`).
      *
-     * Only published events are counted. `facets` selects which facets to compute; an unknown facet name returns `400`. Facets cover the whole filtered set in one response.
+     * Only published events are counted, unless `state` asks for other moderation states. `facets` selects which facets to compute; an unknown facet name returns `400`. Facets cover the whole filtered set in one response.
      *
      * A location's administrative levels go from `adminLevel1`, the largest division of its country, to `adminLevel6`, the smallest; what each one is depends on the country, and `adminLevel4` is the municipality.
      *
@@ -294,7 +294,7 @@ export class Events extends HeyApiClient {
      *
      * Takes a JSON body of **named, repeatable** aggregations: the same facet `type` may appear several times under distinct `name` aliases, so a field can be aggregated several ways in one request (e.g. `timings` by `month` AND by `year`). Filters live under `filters` (an `EventFilters` object) and scope every facet.
      *
-     * Each facet item is either a bare facet name or a `FacetSpec` object carrying per-instance options; `facetSize`/`facetSort` at the top level set the request-wide defaults an item overrides. The response is keyed by alias, each entry tagged with its `type` so the value shape is unambiguous. Only published events are counted.
+     * Each facet item is either a bare facet name or a `FacetSpec` object carrying per-instance options; `facetSize`/`facetSort` at the top level set the request-wide defaults an item overrides. The response is keyed by alias, each entry tagged with its `type` so the value shape is unambiguous. Only published events are counted, unless `filters.state` asks for other moderation states.
      *
      */
     public facetsReport<ThrowOnError extends boolean = false>(options: Options<AgendasEventsFacetsReportData, ThrowOnError>) {
@@ -614,36 +614,6 @@ export class Locations extends HeyApiClient {
     }
 }
 
-export class Members extends HeyApiClient {
-    /**
-     * List an agenda's members
-     *
-     * Returns a cursor-paginated list of the agenda's members, invitations included, in the order they were added. Only the agenda's administrators and moderators read its members, through a secret key or an OAuth token.
-     *
-     */
-    public list<ThrowOnError extends boolean = false>(options: Options<AgendasMembersListData, ThrowOnError>) {
-        return (options.client ?? this.client).get<AgendasMembersListResponses, AgendasMembersListErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
-            url: '/agendas/{agendaUid}/members',
-            ...options
-        });
-    }
-    
-    /**
-     * Get one of an agenda's members
-     *
-     * Returns one member of the agenda, or one invitation, by its `id`. Only the agenda's administrators and moderators read its members, through a secret key or an OAuth token.
-     *
-     */
-    public get<ThrowOnError extends boolean = false>(options: Options<AgendasMembersGetData, ThrowOnError>) {
-        return (options.client ?? this.client).get<AgendasMembersGetResponses, AgendasMembersGetErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
-            url: '/agendas/{agendaUid}/members/{memberId}',
-            ...options
-        });
-    }
-}
-
 export class Agendas extends HeyApiClient {
     /**
      * List agendas
@@ -718,36 +688,6 @@ export class Agendas extends HeyApiClient {
     get locations(): Locations {
         return this._locations ??= new Locations({ client: this.client });
     }
-    
-    private _members?: Members;
-    get members(): Members {
-        return this._members ??= new Members({ client: this.client });
-    }
-}
-
-export class Events2 extends HeyApiClient {
-    /**
-     * Search events across agendas
-     *
-     * Returns a cursor-paginated list of published events of public agendas indexed in search, whichever agenda publishes them. An event whose origin agenda is kept out of this search is absent. Pass the `after` cursor returned in `pagination.after` to fetch the next page, with the same filters.
-     * The search is reserved for the accounts OpenAgenda grants it to, on request to support@openagenda.com; it answers `403` (`transverse_access_required`) to any other account. A public key is judged on its owner's account.
-     * A key limited to a list of agendas cannot use it: it answers `403` (`agenda_not_granted`).
-     * Unknown or malformed filter values answer `400`, with per-field context under `error.errors`. So do `additionalFields`, `featured` and `sourceAgendaUid`, which only filter the events of an agenda, and `availabilityUpdatedAt`, as a filter, a sort or in `fields`. An unrecognized top-level query parameter is ignored. An event's `additionalFields` is `{}`; it carries no `offersAggregate` and no `availabilityUpdatedAt`, and its timings no availability.
-     * A location's administrative levels go from `adminLevel1`, the largest division of its country, to `adminLevel6`, the smallest; what each one is depends on the country, and `adminLevel4` is the municipality.
-     *
-     */
-    public list<ThrowOnError extends boolean = false>(options?: Options<EventsListData, ThrowOnError>) {
-        return (options?.client ?? this.client).get<EventsListResponses, EventsListErrors, ThrowOnError>({
-            querySerializer: { parameters: { fields: { array: { explode: false } } } },
-            security: [
-                { scheme: 'bearer', type: 'http' },
-                { scheme: 'bearer', type: 'http' },
-                { scheme: 'bearer', type: 'http' }
-            ],
-            url: '/events',
-            ...options
-        });
-    }
 }
 
 export class Networks extends HeyApiClient {
@@ -784,20 +724,6 @@ export class Agendas2 extends HeyApiClient {
             querySerializer: { parameters: { fields: { array: { explode: false } } } },
             security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
             url: '/me/agendas',
-            ...options
-        });
-    }
-    
-    /**
-     * Get your membership of one agenda
-     *
-     * Returns the authenticated user's membership of one agenda, with their role on it. An agenda the user is not a member of answers `404`.
-     *
-     */
-    public get<ThrowOnError extends boolean = false>(options: Options<MeAgendasGetData, ThrowOnError>) {
-        return (options.client ?? this.client).get<MeAgendasGetResponses, MeAgendasGetErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
-            url: '/me/agendas/{agendaUid}',
             ...options
         });
     }
@@ -910,11 +836,6 @@ export class OpenAgenda extends HeyApiClient {
     private _agendas?: Agendas;
     get agendas(): Agendas {
         return this._agendas ??= new Agendas({ client: this.client });
-    }
-    
-    private _events?: Events2;
-    get events(): Events2 {
-        return this._events ??= new Events2({ client: this.client });
     }
     
     private _networks?: Networks;
