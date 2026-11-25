@@ -11,11 +11,6 @@ import {
 import type { Editor } from '@tiptap/react';
 import { EditorContent } from '@tiptap/react';
 import * as React from 'react';
-import {
-  FIELD_HALO,
-  FIELD_INSET,
-  FIELD_THICK_BORDER,
-} from '../theme/recipes/fieldFrame';
 import { Tooltip } from './Tooltip';
 
 // Adapted from Chakra's rich-text-editor composition (chakra snippet add
@@ -47,37 +42,24 @@ const proseMirrorCss = defineStyle({
   borderWidth: 'thin',
   // As the input and textarea recipes: `border` is barely visible on light
   // backgrounds, and the editor read paler than the fields around it
-  borderColor: 'border.control',
-  // and its corners are theirs
-  rounded: 'control',
+  borderColor: 'border.emphasized',
+  rounded: 'l2',
   bg: 'bg',
   lineHeight: '1.5',
 
-  // The focus and the refusal of a field, as `theme/recipes/fieldFrame.ts`
-  // draws them for an input: the palette's own colour and a soft halo, a
-  // refused border that reads twice as thick. Written again here because the
-  // frame is this box, which holds the toolbar too, and not the element that
-  // takes the focus.
-  '--field-halo': 'colors.colorPalette.solid',
   _focusWithin: {
-    borderColor: 'var(--field-halo)',
+    borderColor: 'colorPalette.focusRing',
     outline: 'thin solid',
-    outlineColor: 'var(--field-halo)',
-    boxShadow: FIELD_HALO,
+    outlineColor: 'colorPalette.focusRing',
   },
   '&[data-invalid]': {
-    '--field-halo': 'colors.border.error',
-    borderColor: 'var(--field-halo)',
-    boxShadow: FIELD_THICK_BORDER,
-    _focusWithin: {
-      boxShadow: `${FIELD_THICK_BORDER}, ${FIELD_HALO}`,
-    },
+    borderColor: 'border.error',
+    outlineColor: 'border.error',
   },
 
   '& .ProseMirror': {
     outline: 'none',
-    // the inset of a field
-    px: FIELD_INSET,
+    px: '3',
     py: '2',
     '& > * + *': { marginTop: '0.75em' },
     // Every element the editor keeps is visible as such, toolbar or not: a
@@ -117,8 +99,7 @@ const proseMirrorCss = defineStyle({
     '& strong': { fontWeight: 'bold' },
     '& p.is-editor-empty:first-of-type::before': {
       content: 'attr(data-placeholder)',
-      // what a field suggests while empty (see fieldFrame.ts)
-      color: 'control.placeholder',
+      color: 'fg.muted',
       pointerEvents: 'none',
       float: 'inline-start',
       height: '0',
