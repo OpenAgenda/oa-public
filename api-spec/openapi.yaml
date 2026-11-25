@@ -406,6 +406,10 @@ paths:
           where,
           date,
           relevance,
+          moderation,
+          pending,
+          refused,
+          unpublished,
         ]
       x-codeSamples:
         - lang: TypeScript
@@ -429,9 +433,10 @@ paths:
         page, with the same filters.
 
 
-        Only published events are listed. Unknown or malformed filter values answer `400`, with per-field
-        context under `error.errors`. An unrecognized top-level query parameter
-        is ignored.
+        Only published events are listed, unless `state` asks for other
+        moderation states. Unknown or malformed filter values answer `400`,
+        with per-field context under `error.errors`. An unrecognized top-level
+        query parameter is ignored.
 
 
         A location's administrative levels go from `adminLevel1`, the largest
@@ -462,6 +467,7 @@ paths:
         - $ref: '#/components/parameters/FilterStatus'
         - $ref: '#/components/parameters/FilterAttendanceMode'
         - $ref: '#/components/parameters/FilterFeatured'
+        - $ref: '#/components/parameters/FilterState'
         # place
         - $ref: '#/components/parameters/FilterLocationUid'
         - $ref: '#/components/parameters/FilterLocationExtId'
@@ -1139,7 +1145,8 @@ paths:
         (`GET /agendas/{agendaUid}/events/schema`).
 
 
-        Only published events are counted. `facets` selects which facets to
+        Only published events are counted, unless `state` asks for other
+        moderation states. `facets` selects which facets to
         compute; an unknown facet name returns `400`. Facets cover the whole
         filtered set in one response.
 
@@ -1177,6 +1184,7 @@ paths:
         - $ref: '#/components/parameters/FilterStatus'
         - $ref: '#/components/parameters/FilterAttendanceMode'
         - $ref: '#/components/parameters/FilterFeatured'
+        - $ref: '#/components/parameters/FilterState'
         - $ref: '#/components/parameters/FilterLocationUid'
         - $ref: '#/components/parameters/FilterLocationExtId'
         - $ref: '#/components/parameters/FilterAdminLevel1'
@@ -1233,7 +1241,8 @@ paths:
         carrying per-instance options; `facetSize`/`facetSort` at the top level
         set the request-wide defaults an item overrides. The response is keyed
         by alias, each entry tagged with its `type` so the value shape is
-        unambiguous. Only published events are counted.
+        unambiguous. Only published events are counted, unless
+        `filters.state` asks for other moderation states.
       security:
         - publicKey: []
         - secretKey: []
@@ -3898,6 +3907,19 @@ components:
       description: Restrict to featured (`true`) or non-featured (`false`) events.
       schema:
         type: boolean
+
+    FilterState:
+      name: state
+      in: query
+      required: false
+      description: >
+        Restrict to these moderation states. A state other than `2` takes a
+        moderator or administrator role on the agenda, or the agenda's own
+        key; any other caller gets `403`.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/ListedModerationState'
 
     FilterLocationUid:
       name: locationUid
@@ -7219,6 +7241,15 @@ components:
         '0': To control
         '1': Controlled
         '2': Published
+    ListedModerationState:
+      type: integer
+      enum: [-1, 0, 1, 2]
+      description: A moderation state an event list or facet report can include.
+      x-enum-descriptions:
+        '-1': Refused
+        '0': To control
+        '1': Controlled
+        '2': Published
     AccessibilityCode:
       type: string
       enum: [hi, ii, mi, pi, vi]
@@ -8461,6 +8492,14 @@ components:
         attendanceMode:
           { type: array, items: { type: integer, enum: [1, 2, 3] } }
         featured: { type: boolean }
+        state:
+          type: array
+          description: >
+            Moderation states to count. A state other than `2` takes a
+            moderator or administrator role on the agenda, or the agenda's own
+            key; any other caller gets `403`.
+          items:
+            $ref: '#/components/schemas/ListedModerationState'
         locationUid:
           type: array
           items: { type: integer, minimum: 1, maximum: 2147483647 }

@@ -335,10 +335,16 @@ et `derelativize` (dates « today »).
    tableau `{code,message,field}` → `search.js` l'emballe en `BadRequest({ info: { errors } })`, donc
    `errorHandler` peut mapper `err.info.errors` → `error.errors`.)
 2. **Verrou de visibilité** : `state` défaut = `2` (publié), `valid`/`removed`/`draft` gardent la
-   modération. Le chemin liste v3 passe déjà `removed: false` et aucun `state` → publié-only tient.
-   `state`, `valid`, `removed`, `addMethod`, `memberUid`, `ownerUid`, `ownerOrMemberUid`,
+   modération. Le chemin liste v3 passe `removed: false` ; sans `state`, ou pour un appelant
+   sous modérateur, publié-only tient.
+   `valid`, `removed`, `addMethod`, `memberUid`, `ownerUid`, `ownerOrMemberUid`,
    `referencing/notReferencingAgendaUid`, `mlt`/`boost`, `set` **ne sont PAS exposés en public**
-   (escalade de visibilité ou concept Tier 2/3 réseau).
+   (escalade de visibilité ou concept Tier 2/3 réseau). `state` est exposé comme filtre de
+   modération (liste et facettes) : le translator ne le lit que si la route le demande
+   (`allowState` ; sinon il est ignoré comme toute clé inconnue), et la route refuse (`403 forbidden`) tout état autre que `2` à qui
+   n'est ni modérateur, ni administrateur, ni la clé de l'agenda. Le cœur, lui, retirerait le
+   filtre en silence (`filterAuthorizedSearchFields`) et répondrait les publiés comme s'ils
+   étaient ceux demandés. `-2` (supprimé) reste hors de l'enum.
 
 **Décisions (tranchées avec l'utilisateur) :**
 
@@ -386,8 +392,9 @@ Couvert : test unitaire DSL + test d'intégration ES (`02_map_filters_and_aggreg
 `api-v3/lib/buildEventSearchQuery.js` : pur `reqQuery → core query`. Parse/type-check chaque
 filtre documenté et **agrège toutes les erreurs** en un seul `BadRequest({ info: { errors } })`
 → 400 + `error.details.errors`. **N'émet QUE les params reconnus** : les clés non documentées
-(dont `state`/`valid`/`removed`/`memberUid`/… et la pagination `after`/`limit`) sont ignorées,
+(dont `valid`/`removed`/`memberUid`/… et la pagination `after`/`limit`) sont ignorées,
 jamais transmises → le verrou de visibilité ne peut pas être contourné par la query string.
+`state` n'est lu qu'avec l'option `allowState` ; sans elle, il est ignoré.
 
 - `req.query` est parsé par `qs` étendu (prod : `app.js` `set('query parser', …)` ; test : défaut
   express identique) → scalaires = strings, params répétés = tableaux, `a[b]` = objets imbriqués.
@@ -400,14 +407,16 @@ jamais transmises → le verrou de visibilité ne peut pas être contourné par 
 - **Params inconnus ignorés** (pas de 400) : forward-compat + la route possède `after`/`limit`.
 
 Tests unitaires (`90_unit_apiV3_buildEventSearchQuery.test.js`) : mappings valides, verrou de
-visibilité (params modération ignorés), validation stricte par champ + agrégation d'erreurs.
+visibilité (params modération ignorés), `state` (lu avec `allowState`, ignoré sans, `-2` refusé),
+validation stricte par champ + agrégation d'erreurs.
 
 #### 4d — tests d'intégration (cibul-node, fait)
 
 `90_apiV3_events.test.js` étendu (ES réel, agenda 2 = events publiés 2/7/8). Assertions déterministes
 ou dérivées du baseline : 400 sur enum/sort invalide (+ `error.details.errors`), params inconnus
-ignorés, **`?state=0` n'élargit pas** (event 1 non publié reste absent → verrou vérifié de bout en
-bout), `status` exact, `featured` partitionne sans recouvrement, `relative=upcoming/passed`,
+ignorés, **filtre `state`** (administrateur, modérateur et clé d'agenda lisent l'event 1 à
+contrôler ; contributeur, non-membre et clé publique → `403` ; `-2` → `400` ; facettes GET et
+POST ; pagination en renvoyant le filtre), `status` exact, `featured` partitionne sans recouvrement, `relative=upcoming/passed`,
 `timings[gte]` futur → vide, `updatedAt` partitionne (2024 sépare event 2 de 7/8), `bbox`/`near+radius`
 ne gardent que les events Paris (location 1), `near` sans `radius` → 400, et **pagination + filtre**
 (cursor porte la position, le filtre est renvoyé page 2).
