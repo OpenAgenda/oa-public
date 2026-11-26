@@ -388,6 +388,32 @@ export const zNetworkList = z.object({
     pagination: zPagination
 });
 
+export const zMemberStatus = z.enum(['active', 'invited']);
+
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ *
+ */
+export const zMember = z.object({
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).readonly(),
+    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
+    role: zMemberRole,
+    status: zMemberStatus,
+    name: z.string().nullable(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    organization: z.string().nullable(),
+    position: z.string().nullable(),
+    eventCount: z.number().int(),
+    createdAt: z.string().datetime({ offset: true }).readonly(),
+    updatedAt: z.string().datetime({ offset: true }).readonly()
+});
+
+export const zMemberList = z.object({
+    data: z.array(zMember),
+    pagination: zPagination
+});
+
 /**
  * A ticketing source OpenAgenda knows. `passculture` is the published spelling here; the `registration` service of the same name is spelled `passCulture` — two fields, two namespaces.
  *
@@ -1574,6 +1600,27 @@ export const zMeAgendaItemDetailedWritable = z.object({
     locationSet: zAgendaLocationSetRef
 });
 
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ *
+ */
+export const zMemberWritable = z.object({
+    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
+    role: zMemberRole,
+    status: zMemberStatus,
+    name: z.string().nullable(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    organization: z.string().nullable(),
+    position: z.string().nullable(),
+    eventCount: z.number().int()
+});
+
+export const zMemberListWritable = z.object({
+    data: z.array(zMemberWritable),
+    pagination: zPagination
+});
+
 export const zMeAgendaListWritable = z.object({
     data: z.array(z.union([zMeAgendaItemDetailedWritable, zMeAgendaItemWritable])),
     pagination: zPagination
@@ -1733,6 +1780,22 @@ export const zAgendaFilterSlug = z.array(z.string());
  *
  */
 export const zMeAgendaFilterSlug = z.array(z.string());
+
+/**
+ * The member's `id`.
+ */
+export const zMemberId = z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' });
+
+/**
+ * Restrict to the members holding one of these roles. Repeat the parameter for multiple values.
+ *
+ */
+export const zMemberFilterRole = z.array(zMemberRole);
+
+/**
+ * Restrict to the members with this status.
+ */
+export const zMemberFilterStatus = zMemberStatus;
 
 /**
  * Restrict to the memberships holding one of these roles. Repeat the parameter for multiple values.
@@ -2761,6 +2824,32 @@ export const zAgendasLocationsUpdateQuery = z.object({
  * The updated location.
  */
 export const zAgendasLocationsUpdateResponse = zLocation;
+
+export const zAgendasMembersListPath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export const zAgendasMembersListQuery = z.object({
+    after: z.string().optional(),
+    limit: z.number().int().gte(1).lte(100).optional().default(20),
+    role: z.array(zMemberRole).optional(),
+    status: zMemberStatus.optional()
+});
+
+/**
+ * A page of the agenda's members.
+ */
+export const zAgendasMembersListResponse = zMemberList;
+
+export const zAgendasMembersGetPath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * The member.
+ */
+export const zAgendasMembersGetResponse = zMember;
 
 export const zKeysVerifyBody = z.object({
     key: z.string()
