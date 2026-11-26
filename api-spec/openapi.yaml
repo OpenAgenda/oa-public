@@ -4465,6 +4465,9 @@ components:
         x-additionalPropertiesName: languageCode
         items:
           type: string
+      examples:
+        - fr: [jazz, concert]
+          en: [jazz, gig]
 
     Image:
       type: object
