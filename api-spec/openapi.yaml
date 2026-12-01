@@ -298,10 +298,11 @@ paths:
 
         Unknown or malformed filter values answer `400`, with per-field context
         under `error.errors`, and so do `additionalFields`, `featured` and
-        `sourceAgendaUid`, which only filter the events of an agenda. An
-        unrecognized top-level query parameter is ignored. An event's
-        `additionalFields` is `{}`; it carries no `offersAggregate`, and its
-        timings no availability.
+        `sourceAgendaUid`, which only filter the events of an agenda, and
+        `availabilityUpdatedAt`, as a filter or a sort. An unrecognized
+        top-level query parameter is ignored. An event's `additionalFields` is
+        `{}`; it carries no `offersAggregate` and no `availabilityUpdatedAt`,
+        and its timings no availability.
 
         A location's administrative levels go from `adminLevel1`, the largest
         division of its country, to `adminLevel6`, the smallest; what each one
@@ -351,7 +352,6 @@ paths:
         - $ref: '#/components/parameters/FilterLocalTime'
         - $ref: '#/components/parameters/FilterCreatedAt'
         - $ref: '#/components/parameters/FilterUpdatedAt'
-        - $ref: '#/components/parameters/FilterAvailabilityUpdatedAt'
         # audience
         - $ref: '#/components/parameters/FilterAge'
       responses:
@@ -6556,6 +6556,9 @@ components:
         featured:
           type: boolean
           readOnly: true
+          description: >-
+            Whether the agenda the event is read through features it; `false`
+            on an event read across agendas.
         image:
           oneOf:
             - $ref: '#/components/schemas/Image'
@@ -6808,6 +6811,9 @@ components:
         featured:
           type: boolean
           readOnly: true
+          description: >-
+            Whether the agenda the event is read through features it; `false`
+            on an event read across agendas.
         image:
           oneOf:
             - $ref: '#/components/schemas/Image'
