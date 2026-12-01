@@ -127,11 +127,9 @@ single, swappable entry point.
 > `control.placeholder`. A field and a button of the same `size` are the same height,
 > and both are `sm` by default: side by side they line up without sizing either, and a
 > screen that sizes one sizes the other the same (story « Fields › Beside A Button »).
-> Never set a height by hand to make them match. An error is one red, text and border alike
-> (`fg.error` and `border.error`): never two neighbouring reds in the same form. That red
-> follows the ground the form sits on: red.600 on the white where forms sit today (4.83:1),
-> red.400 in dark mode. red.600 does not pass as text on the page's grey ground
-> (`oaGray.100`): a form set there would take a darker red, for its text and its border both.
+> Never set a height by hand to make them match. An error takes `fg.error` for its message
+> and `border.error` for its field, the same on every field of a form. Both are set for the
+> white where forms sit: a form on the page's grey ground (`oaGray.100`) needs darker ones.
 >
 > **Not yet themed: elevation.** There are no shadow tokens, so `boxShadow` resolves to
 > Chakra's built-in scale. If a design needs consistent elevation, add tokens in
