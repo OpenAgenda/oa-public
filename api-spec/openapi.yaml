@@ -5428,11 +5428,9 @@ components:
           type: string
           maxLength: 255
           description: >
-            Your own key for this occurrence, opaque to OpenAgenda and stored as
-            sent. On a resync, an occurrence carrying the same `sourceRef` keeps
-            its `id` even when its dates moved, which is how a connector holds
-            on to an occurrence it has already published. Two occurrences of
-            the same event sharing a `sourceRef` are both treated as new.
+            The key the writer gave this occurrence, served as stored and opaque
+            to OpenAgenda. How a write uses it to keep an occurrence's `id` is
+            described on `TimingInput.sourceRef`.
         availability:
           type: array
           maxItems: 7
@@ -5508,10 +5506,9 @@ components:
             The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER —
             the same occurrence can be sold out on pass Culture and open to the
             general public. At most one row per provider, so never more rows than
-            the `provider` enum has values. Absent on an occurrence that never
-            received any; `[]` is a value the field can hold, since an empty array
-            sent with an occurrence the event does not have yet is stored and
-            served as such.
+            the `provider` enum has values. Leave it out to keep an occurrence's
+            stored rows (see below); `[]` sent with an occurrence the event does
+            not have yet is stored as such.
 
             WRITTEN BY THE AVAILABILITY ENDPOINT. An ordinary event write can only
             SEED it, on an occurrence the event does not have yet — see below —
@@ -5704,11 +5701,15 @@ components:
         closedBySource:
           type: boolean
           description: >
-            Provenance of a `salesClosed`: `true` when something other than the
-            window shut the sale - the provider shutting its own channel, or the
-            event's own `status` being `cancelled` - `false` or absent when only
-            the sale window elapsed. Decides whether a later read may reopen the
-            row on the window alone.
+            Provenance of a `salesClosed`, as far as the row can tell: `true`
+            on every row of a cancelled event, and wherever the connector stored
+            `true` - the provider shutting its own channel, or, when a connector
+            stored the flag on another status, a closure the window made later.
+            Absent or `false`
+            otherwise, which covers a sale window that elapsed AND a closure a
+            connector sent without the flag (see `TimingAvailabilityInput`): the
+            two cannot be told apart here. Do not derive a reopening from it -
+            take the status as served; the next read applies the window itself.
 
             SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was
             stored. A row served `soldOut` - including a full event's rows,
@@ -5742,8 +5743,9 @@ components:
           enum:
             [available, limited, soldOut, notYetOnSale, salesClosed, unknown]
           description: >
-            `mixed` never appears here — it only exists on the aggregate, where
-            occurrences may disagree.
+            The provider's raw word as of `syncedAt`. `mixed` is refused: it is
+            not a provider's word, only the aggregate's, where occurrences may
+            disagree.
         syncedAt:
           type: string
           format: date-time
@@ -5769,11 +5771,24 @@ components:
         closedBySource:
           type: boolean
           description: >
-            Provenance of a `salesClosed`: `true` when something other than the
-            window shut the sale - the provider shutting its own channel, or the
-            event's own `status` being `cancelled` - `false` or absent when only
-            the sale window elapsed. Decides whether a later read may reopen the
-            row on the window alone.
+            Why a `salesClosed` you send is closed, which decides whether a later
+            read may reopen the row on its window alone. Send `true` when the
+            provider shut its own channel: the window never reopens the row.
+            It does not hold back the other half of the window, though: a sale
+            opening still in the future - an `onSaleFrom` on the row, or one
+            derived from the source's `onSaleFromBeforeBegin` - is served
+            `notYetOnSale` until it passes. Send it with `salesClosed` only:
+            stored on another status, it is served as provenance of a closure
+            the window makes later. Send `false` when only the sale window
+            elapsed: a read serves the row `available` again while it is inside
+            its window, which needs an `onSaleThrough` bound - sent on the row,
+            or derived from the source's `onSaleThroughBeforeBegin`; with none,
+            the row stays closed. ABSENT READS AS `true`: a `salesClosed` sent
+            without this flag is never reopened by its window. Simpler still, do
+            not send `salesClosed` for a window closure at all: send the
+            provider's word with its bounds, and every read derives the closure
+            from them. A cancelled event is not yours to write here: a read
+            derives it from the event's own `status`.
 
     OffersSource:
       type: object
@@ -5985,8 +6000,9 @@ components:
             this paragraph claimed. A per-(date, provider) booking URL is part
             of the model and a connector can write one, through the **v2**
             event API. This API neither returns nor accepts it: the value is
-            internal, `TimingInput` is `additionalProperties: false` here, and a
-            body carrying one is refused. WHICH refusal depends on the agenda:
+            internal, so `Timing` does not serve it, and `TimingInput` is
+            `additionalProperties: false` here, so a body carrying one is
+            refused. WHICH refusal depends on the agenda:
             ticketing is gated per agenda and that gate speaks first, so an
             agenda without it answers `422` `offers.disabled` for the whole
             write, and only one that has it reaches the strict schema check and
