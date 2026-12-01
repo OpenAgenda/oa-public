@@ -180,9 +180,6 @@ function sweep(label, payload) {
 
 const byId = (id) => OPERATIONS.find((o) => o.id === id);
 
-// The two operations that list events.
-const EVENT_LISTS = ['agendas.events.list', 'events.list'];
-
 describe('searchOperations', () => {
   it('ranks the list operation first for a listing query', () => {
     expect(searchOperations('list upcoming events')[0].id).toBe(
@@ -214,8 +211,12 @@ describe('searchOperations', () => {
   // to surface the wrong operation for plain-language queries.
   it('does not let a short fuzzy match surface the wrong op', () => {
     // "show" must NOT fuzzy-match the facets keyword "how" — a listing query
-    // stays on a listing op.
-    expect(EVENT_LISTS).toContain(searchOperations('show events')[0].id);
+    // stays on the listing ops.
+    expect(
+      searchOperations('show events')
+        .slice(0, 2)
+        .map((op) => op.id),
+    ).toEqual(['events.list', 'agendas.events.list']);
   });
 
   // Queries as the models send them, read from the recorded runs, each with
@@ -331,11 +332,15 @@ describe('searchOperations', () => {
 
   // Two operations list events: an agenda's, and the search across agendas,
   // whose shorter id and keywords rank it first on a bare "events". An
-  // agenda's list stays on a rich card beside it.
-  it('ranks a listing op first for the bare resource term', () => {
-    const ids = searchOperations('events').map((op) => op.id);
-    expect(EVENT_LISTS).toContain(ids[0]);
-    expect(ids.slice(0, 3)).toEqual(expect.arrayContaining([...EVENT_LISTS]));
+  // agenda's list stays on a rich card right behind it. The search across
+  // agendas is reserved to a few accounts, so the order is pinned: a change
+  // either way is a decision to make, not a drift.
+  it('ranks the two listing ops first for the bare resource term', () => {
+    expect(
+      searchOperations('events')
+        .slice(0, 2)
+        .map((op) => op.id),
+    ).toEqual(['events.list', 'agendas.events.list']);
   });
 
   it.each(['events across all agendas', 'search events everywhere'])(
