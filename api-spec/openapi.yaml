@@ -4,6 +4,13 @@ info:
   title: OpenAgenda API
   version: '3.0.0-draft'
   description: |
+    > [!WARNING]
+    > **This API is a draft and is not stable yet.** Until version `3.0.0` is
+    > released, paths, parameters and response shapes may change or be removed
+    > without notice, and the SDK and the MCP server change with them. For an
+    > integration that must keep working, use the
+    > [v2 API](https://developers.openagenda.com).
+
     The OpenAgenda v3 API gives programmatic access to agendas, events and
     locations. This contract is the single source of truth behind the generated
     SDK, the MCP server and this reference.
