@@ -34,16 +34,16 @@ Built on **Chakra UI v3** (`createSystem`), CSS var prefix `oa` — see the
 theming (consult these for the underlying primitive's props; still import from
 uikit, not `@chakra-ui/react`). Source of truth:
 
-| Concern              | Source                                                       | Notes                                                                                                                         |
-| -------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Raw tokens           | [`src/theme/tokens/`](../src/theme/tokens/)                  | `colors`, `cursor`, `fonts`                                                                                                   |
-| Semantic tokens      | [`src/theme/semanticTokens/`](../src/theme/semanticTokens/)  | light/dark-aware `colors` (`fg`, `subtle`, `muted`, `emphasized`, `solid`, `contrast`, `focusRing`), `radii` (`l1`/`l2`/`l3`) |
-| Single-part variants | [`src/theme/recipes/`](../src/theme/recipes/)                | button, heading, link, text                                                                                                   |
-| Multi-part variants  | [`src/theme/recipes/`](../src/theme/recipes/) (slot recipes) | accordion, checkbox, menu, radioGroup, select, list, blockquote                                                               |
-| Global CSS           | [`src/theme/globalCss.ts`](../src/theme/globalCss.ts)        | base/reset styles                                                                                                             |
-| Composed system      | [`src/theme/index.ts`](../src/theme/index.ts)                | assembles all of the above into `system`                                                                                      |
-| Prebuilt components  | [`src/components/`](../src/components/)                      | OA-authored (`Heading`, `NoBreak`, `Surface`)                                                                                 |
-| Snippets             | [`src/snippets/`](../src/snippets/)                          | Chakra composition snippets (Dialog, Field, Tooltip, Tag, …)                                                                  |
+| Concern              | Source                                                       | Notes                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Raw tokens           | [`src/theme/tokens/`](../src/theme/tokens/)                  | `colors`, `cursor`, `fonts`                                                                                                              |
+| Semantic tokens      | [`src/theme/semanticTokens/`](../src/theme/semanticTokens/)  | light/dark-aware `colors` (`fg`, `subtle`, `muted`, `emphasized`, `solid`, `contrast`, `focusRing`), `radii` (`l1`/`l2`/`l3`, `control`) |
+| Single-part variants | [`src/theme/recipes/`](../src/theme/recipes/)                | button, heading, link, text                                                                                                              |
+| Multi-part variants  | [`src/theme/recipes/`](../src/theme/recipes/) (slot recipes) | accordion, checkbox, menu, radioGroup, select, list, blockquote                                                                          |
+| Global CSS           | [`src/theme/globalCss.ts`](../src/theme/globalCss.ts)        | base/reset styles                                                                                                                        |
+| Composed system      | [`src/theme/index.ts`](../src/theme/index.ts)                | assembles all of the above into `system`                                                                                                 |
+| Prebuilt components  | [`src/components/`](../src/components/)                      | OA-authored (`Heading`, `NoBreak`, `Surface`)                                                                                            |
+| Snippets             | [`src/snippets/`](../src/snippets/)                          | Chakra composition snippets (Dialog, Field, Tooltip, Tag, …)                                                                             |
 
 Palettes (values in `tokens/colors.ts`, roles in `semanticTokens/colors.ts`):
 `primary` for actions and links, `oaGray` for neutrals, `darkPurple` for the
@@ -102,11 +102,34 @@ single, swappable entry point.
    muted color must still pass contrast (4.5:1) on every background it sits on,
    selected and hovered states included.
 
-> **Radius: discreet, the same at every level.** The semantic radii `l1`/`l2`/`l3`,
-> which every recipe reads, all map to one small radius in
-> `src/theme/semanticTokens/radii.ts` — the corners of the legacy pages, so a dialog or
-> a button looks the same on either stack. Use those three, never a Chakra scale step
-> (`md`, `lg`, …) or a literal; `borderRadius="base"` silently resolves to nothing.
+> **Radius: discreet, the same at every level — controls a step rounder.** The semantic
+> radii `l1`/`l2`/`l3`, which every recipe reads, all map to one small radius in
+> `src/theme/semanticTokens/radii.ts` — the corners of the content and the containers of
+> the legacy pages, so a dialog or a surface looks the same on either stack. That is not
+> the radius of the legacy inputs: what one acts on in a form — a field where a value is
+> typed or picked (input, textarea, select, combobox, tags input, rich-text editor) and
+> the buttons beside it — takes the semantic radius `control`, set by its recipe, so
+> that a button and an input side by side are of one family. Use those four, never a
+> Chakra scale step (`md`, `lg`, …) or a literal; `borderRadius="base"` silently
+> resolves to nothing. A new kind of field or of button reads `control`; everything
+> else stays on `l1`/`l2`/`l3`.
+>
+> **The frame of a field.** Corners, focus and refusal are drawn once, in
+> `src/theme/recipes/fieldFrame.ts`, and spread into the recipes of input, textarea,
+> select, native select and combobox: at rest a 1px `border.control` (a cool grey,
+> 3.65:1 on white, 3.15:1 on the page grey — RGAA 3.3 asks 3:1, so no lighter); focused,
+> a ring in the palette's own colour (`primary.solid`, livelier than the `focusRing` of
+> buttons and links, 4.58:1 on white) plus a soft halo; refused, a border that reads twice as thick, in the
+> error colour. A field never signals an error by colour alone: its message says it,
+> with an icon. `border.control` is for controls only — a field, what is attached to it
+> (`InputAddon`), a checkbox, a radio; a card or a panel keeps `border` or
+> `border.emphasized`. A field's placeholder is
+> `control.placeholder`. A field and a button of the same `size` are the same height,
+> and both are `sm` by default: side by side they line up without sizing either, and a
+> screen that sizes one sizes the other the same (story « Fields › Beside A Button »).
+> Never set a height by hand to make them match. An error takes `fg.error` for its message
+> and `border.error` for its field, the same on every field of a form. Both are set for the
+> white where forms sit: a form on the page's grey ground (`oaGray.100`) needs darker ones.
 >
 > **Not yet themed: elevation.** There are no shadow tokens, so `boxShadow` resolves to
 > Chakra's built-in scale. If a design needs consistent elevation, add tokens in
