@@ -2161,10 +2161,6 @@ export const zEventsListQuery = z.object({
         gte: z.string().datetime({ offset: true }).optional(),
         lte: z.string().datetime({ offset: true }).optional()
     }).optional(),
-    availabilityUpdatedAt: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
     age: z.object({
         gte: z.number().int().gte(0).optional(),
         lte: z.number().int().gte(0).optional()

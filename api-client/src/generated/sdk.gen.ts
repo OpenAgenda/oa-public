@@ -697,7 +697,7 @@ export class Events2 extends HeyApiClient {
      * Returns a cursor-paginated list of published events of public agendas indexed in search, whichever agenda publishes them. An event whose origin agenda is kept out of this search is absent. Pass the `after` cursor returned in `pagination.after` to fetch the next page, with the same filters.
      * The search is reserved to the accounts OpenAgenda gives it to, on request to support@openagenda.com; it answers `403` (`transverse_access_required`) to any other account. A public key is judged on its owner's account.
      * A key limited to a list of agendas cannot use it: it answers `403` (`agenda_not_granted`).
-     * Unknown or malformed filter values answer `400`, with per-field context under `error.errors`, and so do `additionalFields`, `featured` and `sourceAgendaUid`, which only filter the events of an agenda. An unrecognized top-level query parameter is ignored. An event's `additionalFields` is `{}`; it carries no `offersAggregate`, and its timings no availability.
+     * Unknown or malformed filter values answer `400`, with per-field context under `error.errors`, and so do `additionalFields`, `featured` and `sourceAgendaUid`, which only filter the events of an agenda, and `availabilityUpdatedAt`, as a filter or a sort. An unrecognized top-level query parameter is ignored. An event's `additionalFields` is `{}`; it carries no `offersAggregate` and no `availabilityUpdatedAt`, and its timings no availability.
      * A location's administrative levels go from `adminLevel1`, the largest division of its country, to `adminLevel6`, the smallest; what each one is depends on the country, and `adminLevel4` is the municipality.
      *
      */

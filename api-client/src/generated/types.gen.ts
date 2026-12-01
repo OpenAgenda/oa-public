@@ -1431,6 +1431,9 @@ export type EventSummary = {
      * Human-readable, localized date range computed from the timings.
      */
     readonly dateRange: LocalizedString;
+    /**
+     * Whether the agenda the event is read through features it; `false` on an event read across agendas.
+     */
     readonly featured: boolean;
     image: Image | null;
     imageCredits: string | null;
@@ -1484,6 +1487,9 @@ export type Event = {
      * Human-readable, localized date range computed from the timings.
      */
     readonly dateRange: LocalizedString;
+    /**
+     * Whether the agenda the event is read through features it; `false` on an event read across agendas.
+     */
     readonly featured: boolean;
     image: Image | null;
     imageCredits: string | null;
@@ -3285,14 +3291,6 @@ export type EventsListData = {
          *
          */
         updatedAt?: {
-            gte?: string;
-            lte?: string;
-        };
-        /**
-         * Restrict by the date OpenAgenda last WROTE inventory on the event — the write clock carried by `availabilityUpdatedAt`, not the rows' own `syncedAt`. As RFC 3339 date-times: `availabilityUpdatedAt[gte]=…&availabilityUpdatedAt[lte]=…`. The inventory counterpart of `updatedAt`, for a consumer following availability: pair it with `sort=availabilityUpdatedAt.asc` and a watermark. Events that never received availability carry no stamp and never match — following inventory does not mean paging through the whole corpus. Same date-time rules as `updatedAt`.
-         *
-         */
-        availabilityUpdatedAt?: {
             gte?: string;
             lte?: string;
         };
