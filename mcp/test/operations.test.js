@@ -661,7 +661,7 @@ describe('request body (derived from the contract)', () => {
   });
 
   it('marks a required body field in its component definition', () => {
-    expect(renderComponentDef('Timing')).toContain(
+    expect(renderComponentDef('TimingInput')).toContain(
       '- begin (string, required)',
     );
   });
@@ -1768,7 +1768,7 @@ describe('renderComponentDef', () => {
 
   it('carries a field pattern, which says the string is not free-form', () => {
     // A patterned parameter already travels with its regex; a patterned FIELD
-    // needs it more, because fields go in a request body. `Timing.id` is six
+    // needs it more, because fields go in a request body. `TimingInput.id` is six
     // Crockford base32 characters and rides in six event writes: typed
     // `string` alone, the caller invents a value the API answers 422 to.
     const { definitions } = renderEverything({
