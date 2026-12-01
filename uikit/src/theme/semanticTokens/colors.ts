@@ -5,17 +5,20 @@ export const semanticColors = defineSemanticTokens.colors({
   // white (3.76 and 3.56): an error or a warning is body text, it must be
   // readable (RGAA 3.2).
   //
-  // An error is one red, text and border alike — red.600, the liveliest step
-  // that reads as text on white (4.83:1). It does not on the page's grey
-  // ground (4.16:1 on `oaGray.100`): forms and their errors sit on white. On
-  // its own pale ground it holds by a hair (4.51:1), which is why `bg.error`
-  // is `danger.50` and not Chakra's red.50 (4.41:1).
+  // An error is one red, text and border alike: never two neighbouring reds in
+  // the same form. That red follows the ground the form sits on. On white,
+  // where forms sit today, it is red.600, the liveliest step that reads as
+  // text there (4.83:1). On its own pale ground it holds by a hair (4.51:1),
+  // which is why `bg.error` is `danger.50` and not Chakra's red.50 (4.41:1).
+  // It does not hold on the page's grey ground (4.16:1 on `oaGray.100`): a
+  // form set there would take a darker red, for its text and its border both.
+  // In dark mode, red.400: 7.19:1 on the ground, 6.92:1 on `bg.error`.
   //
   // A warning is one step darker than Chakra's: orange.700, 5.18:1 on white
   // and still above 4.5 on `bg.warning`.
   fg: {
     error: {
-      value: { _light: '{colors.red.600}', _dark: '{colors.red.300}' },
+      value: { _light: '{colors.red.600}', _dark: '{colors.red.400}' },
     },
     warning: {
       value: { _light: '{colors.orange.700}', _dark: '{colors.orange.300}' },
