@@ -212,6 +212,115 @@ for (const [path, item] of Object.entries(doc?.paths ?? {})) {
 }
 checkResponses(doc?.components?.responses, '#/components/responses');
 
+// [Lot D1] READ AND WRITE TWINS: EVERY WRITTEN PROPERTY HAS THE SAME READ TWIN.
+//
+// An occurrence and its inventory rows have a read shape and a write shape
+// (`Timing` / `TimingInput`, `TimingAvailability` / `TimingAvailabilityInput`).
+// Their descriptions differ, and must: each says what it means in its own
+// direction. Their CONSTRAINTS are copied one by one, and nothing else ties
+// them: a lot changing one side only would leave this script green while the
+// published `zTimingInput` (api-client, and the MCP cards) refuses a body the
+// server accepts, or the reverse. Review finding on #990.
+//
+// So, per pair, with descriptions set aside:
+//   - the schema-level keywords are equal;
+//   - every property the write shape declares exists on the read shape with
+//     the same constraints;
+//   - the read shape declares nothing more than its `readOnly` list: keys
+//     only a read computes. Empty today; lot D2 adds `bookingUrl` to the row.
+//   - a read shape never references a write twin, and a write shape never
+//     references the read twin of a pair (the one reference that differs,
+//     named alike for the comparison above).
+const TWINS = [
+  { read: 'Timing', written: 'TimingInput', readOnly: [] },
+  {
+    read: 'TimingAvailability',
+    written: 'TimingAvailabilityInput',
+    readOnly: [],
+  },
+];
+const twinRef = (name) => `#/components/schemas/${name}`;
+const READ_OF = new Map(
+  TWINS.map((t) => [twinRef(t.written), twinRef(t.read)]),
+);
+const WRITE_OF = new Map(
+  TWINS.map((t) => [twinRef(t.read), twinRef(t.written)]),
+);
+
+// `description` is dropped where it is the schema keyword, not where it is the
+// NAME of a property inside `properties`, whose drift has to be seen.
+function constraintsOf(value, inProperties = false) {
+  if (Array.isArray(value)) return value.map((item) => constraintsOf(item));
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => inProperties || key !== 'description')
+      .map(([key, inner]) => [
+        key,
+        key === '$ref'
+          ? (READ_OF.get(inner) ?? inner)
+          : constraintsOf(inner, !inProperties && key === 'properties'),
+      ]),
+  );
+}
+
+function refsIn(node, found = []) {
+  if (Array.isArray(node)) node.forEach((v) => refsIn(v, found));
+  else if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) {
+      if (k === '$ref' && typeof v === 'string') found.push(v);
+      else refsIn(v, found);
+    }
+  }
+  return found;
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+for (const { read, written, readOnly } of TWINS) {
+  const r = schemas[read];
+  const w = schemas[written];
+  const where = `${written} / ${read}`;
+  if (!r || !w) {
+    errors.push(`twins ${where}: both schemas must exist`);
+    continue;
+  }
+  const { properties: rProps = {}, ...rTop } = r;
+  const { properties: wProps = {}, ...wTop } = w;
+  if (!same(constraintsOf(wTop), constraintsOf(rTop))) {
+    errors.push(`twins ${where}: schema-level constraints differ`);
+  }
+  for (const [key, wProp] of Object.entries(wProps)) {
+    if (!(key in rProps)) {
+      errors.push(`twins ${where}: written property "${key}" has no read twin`);
+    } else if (!same(constraintsOf(wProp), constraintsOf(rProps[key]))) {
+      errors.push(
+        `twins ${where}: property "${key}" is constrained differently`,
+      );
+    }
+  }
+  for (const key of Object.keys(rProps)) {
+    if (!(key in wProps) && !readOnly.includes(key)) {
+      errors.push(
+        `twins ${where}: read property "${key}" is not written and not listed read-only`,
+      );
+    }
+  }
+  for (const key of readOnly) {
+    if (!(key in rProps) || key in wProps) {
+      errors.push(
+        `twins ${where}: read-only "${key}" must be on the read shape only`,
+      );
+    }
+  }
+  for (const ref of refsIn(r)) {
+    if (READ_OF.has(ref)) errors.push(`twins ${where}: the read shape references ${ref}`);
+  }
+  for (const ref of refsIn(w)) {
+    if (WRITE_OF.has(ref)) errors.push(`twins ${where}: the write shape references ${ref}`);
+  }
+}
+
 const pathCount = Object.keys(doc?.paths ?? {}).length;
 const schemaCount = Object.keys(doc?.components?.schemas ?? {}).length;
 
