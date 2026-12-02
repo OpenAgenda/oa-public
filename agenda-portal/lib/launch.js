@@ -7,9 +7,10 @@ function _ready(port) {
   log(`Currently running on port ${port}`);
 
   // ready: used by PM2 https://pm2.io/doc/en/runtime/best-practices/graceful-shutdown/#graceful-start
-  // online: used by browser-refresh
 
-  if (process.send) process.send(process.env.NODE_ENV === 'development' ? 'online' : 'ready');
+  if (process.send && process.env.NODE_ENV !== 'development') {
+    process.send('ready');
+  }
 }
 
 export default (app, port = 80) => {
