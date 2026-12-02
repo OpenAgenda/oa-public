@@ -5426,6 +5426,7 @@ components:
             How a write names or keeps it is described on `TimingInput.id`.
         sourceRef:
           type: string
+          minLength: 1
           maxLength: 255
           description: >
             The key the writer gave this occurrence, served as stored and opaque
@@ -5492,6 +5493,7 @@ components:
             not match the pattern answers `422`.
         sourceRef:
           type: string
+          minLength: 1
           maxLength: 255
           description: >
             Your own key for this occurrence, opaque to OpenAgenda and stored as

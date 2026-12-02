@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'yaml';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
@@ -275,7 +276,8 @@ function refsIn(node, found = []) {
   return found;
 }
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Key order is not a constraint: compare structurally.
+const same = isDeepStrictEqual;
 
 for (const { read, written, readOnly } of TWINS) {
   const r = schemas[read];
