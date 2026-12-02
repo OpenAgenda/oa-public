@@ -276,7 +276,8 @@ function refsIn(node, found = []) {
   return found;
 }
 
-// Key order is not a constraint: compare structurally.
+// Object key order is not a constraint: compare structurally. (Arrays such as
+// `required` and `enum` still compare in order.)
 const same = isDeepStrictEqual;
 
 for (const { read, written, readOnly } of TWINS) {
