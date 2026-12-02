@@ -439,7 +439,7 @@ export const zTiming = z.object({
     begin: z.string().datetime({ offset: true }),
     end: z.string().datetime({ offset: true }),
     id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
-    sourceRef: z.string().max(255).optional(),
+    sourceRef: z.string().min(1).max(255).optional(),
     availability: z.array(zTimingAvailability).max(7).optional()
 });
 
@@ -474,7 +474,7 @@ export const zTimingInput = z.object({
     begin: z.string().datetime({ offset: true }),
     end: z.string().datetime({ offset: true }),
     id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
-    sourceRef: z.string().max(255).optional(),
+    sourceRef: z.string().min(1).max(255).optional(),
     availability: z.array(zTimingAvailabilityInput).max(7).optional()
 });
 
