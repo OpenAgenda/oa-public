@@ -15,6 +15,8 @@ export const zError = z.object({
             'agenda_not_granted',
             'forbidden',
             'not_found',
+            'conflict',
+            'last_administrator',
             'too_many_requests',
             'service_unavailable'
         ]),
@@ -412,6 +414,36 @@ export const zMember = z.object({
 export const zMemberList = z.object({
     data: z.array(zMember),
     pagination: zPagination
+});
+
+/**
+ * The person to invite, by address, and the role they get.
+ */
+export const zMemberInvite = z.object({
+    email: z.string().email(),
+    role: zMemberRole
+});
+
+/**
+ * The fields to change. A field left out keeps its value, and a field sent as `null` is emptied, but for `email`, which an invitation is sent to.
+ *
+ */
+export const zMemberPatch = z.object({
+    role: zMemberRole.optional(),
+    name: z.string().nullish(),
+    email: z.string().email().optional(),
+    phone: z.string().nullish(),
+    organization: z.string().nullish(),
+    position: z.string().nullish()
+});
+
+/**
+ * Confirmation returned by a removal: the `id` of the removed member and a `deleted: true` marker.
+ *
+ */
+export const zMemberDeletionResult = z.object({
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    deleted: z.literal(true)
 });
 
 /**
@@ -2841,6 +2873,27 @@ export const zAgendasMembersListQuery = z.object({
  */
 export const zAgendasMembersListResponse = zMemberList;
 
+export const zAgendasMembersInviteBody = zMemberInvite;
+
+export const zAgendasMembersInvitePath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * The address was already among the members.
+ */
+export const zAgendasMembersInviteResponse = zMember;
+
+export const zAgendasMembersDeletePath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * The member was removed.
+ */
+export const zAgendasMembersDeleteResponse = zMemberDeletionResult;
+
 export const zAgendasMembersGetPath = z.object({
     agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
@@ -2850,6 +2903,18 @@ export const zAgendasMembersGetPath = z.object({
  * The member.
  */
 export const zAgendasMembersGetResponse = zMember;
+
+export const zAgendasMembersPatchBody = zMemberPatch;
+
+export const zAgendasMembersPatchPath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * The member, changed.
+ */
+export const zAgendasMembersPatchResponse = zMember;
 
 export const zKeysVerifyBody = z.object({
     key: z.string()

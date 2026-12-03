@@ -12,7 +12,7 @@ export type Error = {
         /**
          * Stable, machine-readable error code.
          */
-        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'too_many_requests' | 'service_unavailable';
+        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'conflict' | 'last_administrator' | 'too_many_requests' | 'service_unavailable';
         /**
          * Human-readable explanation.
          */
@@ -852,6 +852,36 @@ export type Member = {
 export type MemberList = {
     data: Array<Member>;
     pagination: Pagination;
+};
+
+/**
+ * The person to invite, by address, and the role they get.
+ */
+export type MemberInvite = {
+    email: string;
+    role: MemberRole;
+};
+
+/**
+ * The fields to change. A field left out keeps its value, and a field sent as `null` is emptied, but for `email`, which an invitation is sent to.
+ *
+ */
+export type MemberPatch = {
+    role?: MemberRole;
+    name?: string | null;
+    email?: string;
+    phone?: string | null;
+    organization?: string | null;
+    position?: string | null;
+};
+
+/**
+ * Confirmation returned by a removal: the `id` of the removed member and a `deleted: true` marker.
+ *
+ */
+export type MemberDeletionResult = {
+    id: number;
+    deleted: true;
 };
 
 export type MeAgendaList = {
@@ -5589,6 +5619,118 @@ export type AgendasMembersListResponses = {
 
 export type AgendasMembersListResponse = AgendasMembersListResponses[keyof AgendasMembersListResponses];
 
+export type AgendasMembersInviteData = {
+    body: MemberInvite;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members';
+};
+
+export type AgendasMembersInviteErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+    /**
+     * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
+     */
+    422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
+};
+
+export type AgendasMembersInviteError = AgendasMembersInviteErrors[keyof AgendasMembersInviteErrors];
+
+export type AgendasMembersInviteResponses = {
+    /**
+     * The address was already among the members.
+     */
+    200: Member;
+    /**
+     * The new member.
+     */
+    201: Member;
+};
+
+export type AgendasMembersInviteResponse = AgendasMembersInviteResponses[keyof AgendasMembersInviteResponses];
+
+export type AgendasMembersDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+        /**
+         * The member's `id`.
+         */
+        memberId: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/{memberId}';
+};
+
+export type AgendasMembersDeleteErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+    /**
+     * The request contradicts the resource's current state, and nothing was changed.
+     */
+    409: Error;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
+};
+
+export type AgendasMembersDeleteError = AgendasMembersDeleteErrors[keyof AgendasMembersDeleteErrors];
+
+export type AgendasMembersDeleteResponses = {
+    /**
+     * The member was removed.
+     */
+    200: MemberDeletionResult;
+};
+
+export type AgendasMembersDeleteResponse = AgendasMembersDeleteResponses[keyof AgendasMembersDeleteResponses];
+
 export type AgendasMembersGetData = {
     body?: never;
     path: {
@@ -5631,6 +5773,66 @@ export type AgendasMembersGetResponses = {
 };
 
 export type AgendasMembersGetResponse = AgendasMembersGetResponses[keyof AgendasMembersGetResponses];
+
+export type AgendasMembersPatchData = {
+    body: MemberPatch;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+        /**
+         * The member's `id`.
+         */
+        memberId: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/{memberId}';
+};
+
+export type AgendasMembersPatchErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+    /**
+     * The request contradicts the resource's current state, and nothing was changed.
+     */
+    409: Error;
+    /**
+     * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
+     */
+    422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
+};
+
+export type AgendasMembersPatchError = AgendasMembersPatchErrors[keyof AgendasMembersPatchErrors];
+
+export type AgendasMembersPatchResponses = {
+    /**
+     * The member, changed.
+     */
+    200: Member;
+};
+
+export type AgendasMembersPatchResponse = AgendasMembersPatchResponses[keyof AgendasMembersPatchResponses];
 
 export type KeysVerifyData = {
     body: {
