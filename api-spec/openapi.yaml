@@ -1436,7 +1436,7 @@ paths:
         - oauth2:
             - me:read
       parameters:
-        - $ref: '#/components/parameters/AgendaUid'
+        - $ref: '#/components/parameters/MeAgendaUid'
       responses:
         '200':
           description: The caller's membership of the agenda.
@@ -3060,6 +3060,14 @@ components:
         Numeric uid of the agenda. A private agenda answers a caller identified
         as one of its members, whatever their role, and its own per-agenda key;
         to any other caller it answers `404`, as an unknown uid does.
+      schema:
+        type: integer
+        format: int64
+    MeAgendaUid:
+      name: agendaUid
+      in: path
+      required: true
+      description: Numeric uid of an agenda you are a member of.
       schema:
         type: integer
         format: int64
