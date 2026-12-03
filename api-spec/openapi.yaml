@@ -4,6 +4,13 @@ info:
   title: OpenAgenda API
   version: '3.0.0-draft'
   description: |
+    > [!WARNING]
+    > **This API is a draft and is not stable yet.** Until version `3.0.0` is
+    > released, paths, parameters and response shapes may change or be removed
+    > without notice, and the SDK and the MCP server change with them. For an
+    > integration that must keep working, use the
+    > [v2 API](https://developers.openagenda.com).
+
     The OpenAgenda v3 API gives programmatic access to agendas, events and
     locations. This contract is the single source of truth behind the generated
     SDK, the MCP server and this reference.
@@ -1400,6 +1407,45 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /me/agendas/{agendaUid}:
+    get:
+      operationId: me.agendas.get
+      tags: [Me]
+      summary: Get your membership of one agenda
+      x-synonyms: [role on]
+      x-codeSamples:
+        - lang: TypeScript
+          label: What is my role on this agenda?
+          source: |
+            const { data, error } = await oa.me.agendas.get({
+              path: { agendaUid: 12345 },
+            });
+            if (error) throw error; // 404: not a member
+            return data.role;
+      description: >
+        Returns the authenticated user's membership of one agenda, with
+        their role on it. An agenda the user is not a member of answers
+        `404`.
+      security:
+        - secretKey: []
+        - oauth2:
+            - me:read
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+      responses:
+        '200':
+          description: The caller's membership of the agenda.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeAgendaItemDetailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /agendas/{agendaUid}/uploads:
     post:
@@ -4465,6 +4511,9 @@ components:
         x-additionalPropertiesName: languageCode
         items:
           type: string
+      examples:
+        - fr: [jazz, concert]
+          en: [jazz, gig]
 
     Image:
       type: object
@@ -5312,8 +5361,8 @@ components:
     MeAgendaItemDetailed:
       type: object
       description: >
-        The `detailed=true` variant of `MeAgendaItem`: the membership item
-        plus `createdAt`, `network` and `locationSet`.
+        An agenda the authenticated user is a member of, in its detailed
+        representation.
       additionalProperties: false
       required:
         - uid

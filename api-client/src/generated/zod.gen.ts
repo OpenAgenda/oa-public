@@ -721,7 +721,7 @@ export const zAgendaLocationSetRef = z.object({
 }).nullable();
 
 /**
- * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
+ * An agenda the authenticated user is a member of, in its detailed representation.
  *
  */
 export const zMeAgendaItemDetailed = z.object({
@@ -1593,7 +1593,7 @@ export const zMeAgendaItemWritable = z.object({
 });
 
 /**
- * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
+ * An agenda the authenticated user is a member of, in its detailed representation.
  *
  */
 export const zMeAgendaItemDetailedWritable = z.object({
@@ -2590,6 +2590,15 @@ export const zMeAgendasListQuery = z.object({
  * A page of the caller's agenda memberships.
  */
 export const zMeAgendasListResponse = zMeAgendaList;
+
+export const zMeAgendasGetPath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * The caller's membership of the agenda.
+ */
+export const zMeAgendasGetResponse = zMeAgendaItemDetailed;
 
 export const zAgendasUploadsCreateBody = z.object({
     file: z.string()

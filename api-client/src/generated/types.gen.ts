@@ -791,7 +791,7 @@ export type MeAgendaItem = {
 };
 
 /**
- * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
+ * An agenda the authenticated user is a member of, in its detailed representation.
  *
  */
 export type MeAgendaItemDetailed = {
@@ -2578,7 +2578,7 @@ export type MeAgendaItemWritable = {
 };
 
 /**
- * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
+ * An agenda the authenticated user is a member of, in its detailed representation.
  *
  */
 export type MeAgendaItemDetailedWritable = {
@@ -4594,6 +4594,45 @@ export type MeAgendasListResponses = {
 };
 
 export type MeAgendasListResponse = MeAgendasListResponses[keyof MeAgendasListResponses];
+
+export type MeAgendasGetData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: never;
+    url: '/me/agendas/{agendaUid}';
+};
+
+export type MeAgendasGetErrors = {
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type MeAgendasGetError = MeAgendasGetErrors[keyof MeAgendasGetErrors];
+
+export type MeAgendasGetResponses = {
+    /**
+     * The caller's membership of the agenda.
+     */
+    200: MeAgendaItemDetailed;
+};
+
+export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
 
 export type AgendasUploadsCreateData = {
     body: {
