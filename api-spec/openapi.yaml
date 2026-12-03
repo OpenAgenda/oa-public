@@ -6812,8 +6812,8 @@ components:
               format: uri
               description: >
                 The booking page. The same URL reaches `offersAggregate.links`
-                attributed to this provider, and `registration` stripped of its
-                source.
+                attributed to this provider, and `registration` as a link marked
+                `source: offers` that names no provider.
         syncedAt:
           type: string
           format: date-time
@@ -6958,9 +6958,10 @@ components:
             booking link to `registration`, though whatever the organiser stored
             there is left untouched.
 
-            The same URLs reach `registration` as `{type: link}` entries, but
-            stripped of their source: that field lists ways to sign up, not a
-            map of ticketing providers. A reader showing one line PER SOURCE —
+            The same URLs reach `registration` as `{type: link}` entries marked
+            `source: offers` (a write does not take them back), but naming no
+            provider: that field lists ways to sign up, not a map of ticketing
+            providers. A reader showing one line PER SOURCE —
             a per-date detail panel, say — could attach no URL to any line.
             This is that attribution, and nothing more.
 
@@ -7087,7 +7088,34 @@ components:
 
     Registration:
       type: object
-      description: A single way for attendees to register.
+      description: >
+        A single way for attendees to register, as SERVED. A write sends
+        `RegistrationInput`, which has no `source`.
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [phone, email, link]
+        value:
+          type: string
+        source:
+          type: string
+          enum: [offers]
+          description: >
+            Where the entry comes from, when it is not the organiser's own.
+            `offers`: a booking link the read added from a ticketing source
+            (`offers[].source.url`, the same URL as in `offersAggregate.links`).
+            It is not stored, it follows the catalogue, and a write does not
+            take it back: sending it in `RegistrationInput` answers `422`. To
+            keep a link of your own, write it without `source`. Absent on an
+            entry the organiser wrote.
+
+    RegistrationInput:
+      type: object
+      description: >
+        A single way for attendees to register, as WRITTEN. A read serves it as
+        `Registration`, together with the links the read adds from the
+        ticketing sources (marked `source: offers`), which are not written back.
       additionalProperties: false
       properties:
         type:
@@ -8659,7 +8687,7 @@ components:
           description: >
             Ways for attendees to register; an invalid entry answers `422`.
           items:
-            $ref: '#/components/schemas/Registration'
+            $ref: '#/components/schemas/RegistrationInput'
         extIds:
           type: array
           description: >
@@ -8824,7 +8852,7 @@ components:
         registration:
           type: array
           items:
-            $ref: '#/components/schemas/Registration'
+            $ref: '#/components/schemas/RegistrationInput'
         extIds:
           type: array
           items:
