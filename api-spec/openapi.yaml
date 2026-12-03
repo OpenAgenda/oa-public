@@ -4,13 +4,6 @@ info:
   title: OpenAgenda API
   version: '3.0.0-draft'
   description: |
-    > [!WARNING]
-    > **This API is a draft and is not stable yet.** Until version `3.0.0` is
-    > released, paths, parameters and response shapes may change or be removed
-    > without notice, and the SDK and the MCP server change with them. For an
-    > integration that must keep working, use the
-    > [v2 API](https://developers.openagenda.com).
-
     The OpenAgenda v3 API gives programmatic access to agendas, events and
     locations. This contract is the single source of truth behind the generated
     SDK, the MCP server and this reference.
@@ -288,107 +281,6 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /events:
-    get:
-      operationId: events.list
-      tags: [Events]
-      summary: Search events across agendas
-      x-synonyms: [transverse, everywhere, cross-agenda, nationwide]
-      x-codeSamples:
-        - lang: TypeScript
-          label: Upcoming jazz events in Lyon, from every agenda
-          source: |
-            const { data, error } = await oa.events.list({
-              query: { search: 'jazz', adminLevel4: ['Lyon'], relative: ['upcoming'] },
-            });
-            if (error) throw error;
-            return data.data.map((e) => ({ uid: e.uid, title: e.title }));
-      description: >
-        Returns a cursor-paginated list of published events of public agendas
-        indexed in search, whichever agenda publishes them. An event whose
-        origin agenda is kept out of this search is absent. Pass the `after`
-        cursor returned in `pagination.after` to fetch the next page, with the
-        same filters.
-
-        The search is reserved for the accounts OpenAgenda grants it to, on
-        request to support@openagenda.com; it answers `403`
-        (`transverse_access_required`) to any other account. A public key is
-        judged on its owner's account.
-
-        A key limited to a list of agendas cannot use it: it answers `403`
-        (`agenda_not_granted`).
-
-        Unknown or malformed filter values answer `400`, with per-field context
-        under `error.errors`. So do `additionalFields`, `featured` and
-        `sourceAgendaUid`, which only filter the events of an agenda, and
-        `availabilityUpdatedAt`, as a filter, a sort or in `fields`. An
-        unrecognized top-level query parameter is ignored. An event's
-        `additionalFields` is `{}`; it carries no `offersAggregate` and no
-        `availabilityUpdatedAt`, and its timings no availability.
-
-        A location's administrative levels go from `adminLevel1`, the largest
-        division of its country, to `adminLevel6`, the smallest; what each one
-        is depends on the country, and `adminLevel4` is the municipality.
-      security:
-        - publicKey: []
-        - secretKey: []
-        - oauth2:
-            - events:transverse
-      parameters:
-        - $ref: '#/components/parameters/AfterCursor'
-        - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/Detailed'
-        - $ref: '#/components/parameters/Fields'
-        - $ref: '#/components/parameters/Sort'
-        # text & identity
-        - $ref: '#/components/parameters/Search'
-        - $ref: '#/components/parameters/RelevanceThreshold'
-        - $ref: '#/components/parameters/FilterUid'
-        - $ref: '#/components/parameters/FilterSlug'
-        - $ref: '#/components/parameters/FilterExtId'
-        # classification
-        - $ref: '#/components/parameters/FilterKeyword'
-        - $ref: '#/components/parameters/FilterLanguage'
-        - $ref: '#/components/parameters/FilterAccessibility'
-        - $ref: '#/components/parameters/FilterStatus'
-        - $ref: '#/components/parameters/FilterAttendanceMode'
-        # place
-        - $ref: '#/components/parameters/FilterLocationUid'
-        - $ref: '#/components/parameters/FilterLocationExtId'
-        - $ref: '#/components/parameters/FilterAdminLevel1'
-        - $ref: '#/components/parameters/FilterAdminLevel2'
-        - $ref: '#/components/parameters/FilterAdminLevel3'
-        - $ref: '#/components/parameters/FilterAdminLevel4'
-        - $ref: '#/components/parameters/FilterAdminLevel5'
-        - $ref: '#/components/parameters/FilterAdminLevel6'
-        - $ref: '#/components/parameters/FilterCountryCode'
-        - $ref: '#/components/parameters/FilterBoundingBox'
-        - $ref: '#/components/parameters/FilterNear'
-        - $ref: '#/components/parameters/FilterRadius'
-        # provenance
-        - $ref: '#/components/parameters/FilterOriginAgendaUid'
-        - $ref: '#/components/parameters/FilterOriginAgendaOfficial'
-        # time
-        - $ref: '#/components/parameters/FilterRelative'
-        - $ref: '#/components/parameters/FilterTimings'
-        - $ref: '#/components/parameters/FilterLocalTime'
-        - $ref: '#/components/parameters/FilterCreatedAt'
-        - $ref: '#/components/parameters/FilterUpdatedAt'
-        # audience
-        - $ref: '#/components/parameters/FilterAge'
-      responses:
-        '200':
-          description: A page of events.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventList'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
   /agendas/{agendaUid}/events:
     get:
       operationId: agendas.events.list
@@ -406,10 +298,6 @@ paths:
           where,
           date,
           relevance,
-          moderation,
-          pending,
-          refused,
-          unpublished,
         ]
       x-codeSamples:
         - lang: TypeScript
@@ -433,10 +321,9 @@ paths:
         page, with the same filters.
 
 
-        Only published events are listed, unless `state` asks for other
-        moderation states. Unknown or malformed filter values answer `400`,
-        with per-field context under `error.errors`. An unrecognized top-level
-        query parameter is ignored.
+        Only published events are listed. Unknown or malformed filter values answer `400`, with per-field
+        context under `error.errors`. An unrecognized top-level query parameter
+        is ignored.
 
 
         A location's administrative levels go from `adminLevel1`, the largest
@@ -467,7 +354,6 @@ paths:
         - $ref: '#/components/parameters/FilterStatus'
         - $ref: '#/components/parameters/FilterAttendanceMode'
         - $ref: '#/components/parameters/FilterFeatured'
-        - $ref: '#/components/parameters/FilterState'
         # place
         - $ref: '#/components/parameters/FilterLocationUid'
         - $ref: '#/components/parameters/FilterLocationExtId'
@@ -1145,8 +1031,7 @@ paths:
         (`GET /agendas/{agendaUid}/events/schema`).
 
 
-        Only published events are counted, unless `state` asks for other
-        moderation states. `facets` selects which facets to
+        Only published events are counted. `facets` selects which facets to
         compute; an unknown facet name returns `400`. Facets cover the whole
         filtered set in one response.
 
@@ -1184,7 +1069,6 @@ paths:
         - $ref: '#/components/parameters/FilterStatus'
         - $ref: '#/components/parameters/FilterAttendanceMode'
         - $ref: '#/components/parameters/FilterFeatured'
-        - $ref: '#/components/parameters/FilterState'
         - $ref: '#/components/parameters/FilterLocationUid'
         - $ref: '#/components/parameters/FilterLocationExtId'
         - $ref: '#/components/parameters/FilterAdminLevel1'
@@ -1241,8 +1125,7 @@ paths:
         carrying per-instance options; `facetSize`/`facetSort` at the top level
         set the request-wide defaults an item overrides. The response is keyed
         by alias, each entry tagged with its `type` so the value shape is
-        unambiguous. Only published events are counted, unless
-        `filters.state` asks for other moderation states.
+        unambiguous. Only published events are counted.
       security:
         - publicKey: []
         - secretKey: []
@@ -3149,9 +3032,8 @@ components:
         writes answers `403` (`read_only_credential`) and one that needs an
         identity answers `401` - or `403` (`insufficient_scope`) when the key
         carries its own scopes and they exclude the operation. A per-agenda key
-        reads the same way, and reads its own agenda, private or not, as a
-        member with the reader role does: its published events only, an
-        unpublished one answers `403`.
+        reads the same way, and reads its own agenda as its administrators do,
+        private or not.
     uploadTicketAuth:
       type: apiKey
       in: header
@@ -3908,19 +3790,6 @@ components:
       schema:
         type: boolean
 
-    FilterState:
-      name: state
-      in: query
-      required: false
-      description: >
-        Restrict to these moderation states. A state other than `2` takes a
-        moderator or administrator role on the agenda; any other caller gets
-        `403`.
-      schema:
-        type: array
-        items:
-          $ref: '#/components/schemas/ListedModerationState'
-
     FilterLocationUid:
       name: locationUid
       in: query
@@ -4377,7 +4246,6 @@ components:
                   unauthorized,
                   read_only_credential,
                   insufficient_scope,
-                  transverse_access_required,
                   agenda_not_granted,
                   forbidden,
                   not_found,
@@ -4389,8 +4257,6 @@ components:
                   403 - the credential may only read, and this operation writes
                 insufficient_scope: >-
                   403 - the credential lacks the scope this operation declares
-                transverse_access_required: >-
-                  403 - the account has no access to the search across agendas
                 agenda_not_granted: >-
                   403 - the API key is limited to a list of agendas, and this
                   operation reaches outside it
@@ -5441,14 +5307,6 @@ components:
           description: >
             Field kind, which sets the shape of the value (e.g. `text`,
             `radio`, `number`, `image`).
-        languages:
-          type: array
-          items:
-            type: string
-          description: >
-            Present, as an empty list, on a translated field, whose value is
-            keyed by language: `{ "fr": "Concert" }`, or
-            `{ "fr": ["jazz", "rock"] }` for `keywords`.
         type:
           type: string
           description: >
@@ -5811,74 +5669,7 @@ components:
 
     Timing:
       type: object
-      description: >
-        One occurrence of an event, as SERVED. A write sends `TimingInput`:
-        the same occurrence, whose inventory rows are the provider's raw
-        word rather than the resolved value a read serves.
-      required: [begin, end]
-      additionalProperties: false
-      properties:
-        begin:
-          type: string
-          format: date-time
-        end:
-          type: string
-          format: date-time
-        id:
-          type: string
-          pattern: '^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$'
-          description: >
-            Stable identifier of this occurrence, kept across writes so a link
-            to a single date keeps working when the event is edited. Absent
-            (rather than `null`) when none has been assigned. The server never
-            moves a stored `id` to another occurrence; an occurrence it cannot
-            match to a stored one receives a fresh `id`.
-            How a write names or keeps it is described on `TimingInput.id`.
-        sourceRef:
-          type: string
-          minLength: 1
-          maxLength: 255
-          description: >
-            The key the writer gave this occurrence, served as stored and opaque
-            to OpenAgenda. How a write uses it to keep an occurrence's `id` is
-            described on `TimingInput.sourceRef`.
-        availability:
-          type: array
-          maxItems: 7
-          description: >
-            The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER —
-            the same occurrence can be sold out on pass Culture and open to the
-            general public. At most one row per provider, so never more rows than
-            the `provider` enum has values. Absent on an occurrence that never
-            received any; `[]` is a value the field can hold, since an empty array
-            sent with an occurrence the event does not have yet is stored and
-            served as such.
-
-
-            EACH ROW IS SERVED RESOLVED, as of the moment of the read: see
-            `TimingAvailability`. How rows are written - by the availability
-            endpoint, or seeded by an ordinary event write - is described on
-            `TimingInput.availability`, where a row is the provider's raw
-            word.
-
-
-            SERVED IN `timings[]` ONLY, and an earlier wording of this
-            paragraph promised more: `firstTiming` / `lastTiming` /
-            `nextTiming` copy the occurrence, and that copy used to carry the
-            rows. It carried them AS SYNCED — nothing resolves a compact copy,
-            and a compact listing does not even load the catalogue a sale
-            window would be read from. Serving them there contradicted the
-            rule stated above, that a row is served resolved or not at all, so
-            the copies no longer carry the field. Read `timings[]` for
-            inventory.
-          items:
-            $ref: '#/components/schemas/TimingAvailability'
-
-    TimingInput:
-      type: object
-      description: >
-        One occurrence of an event, as WRITTEN. A read serves it as `Timing`,
-        with its inventory rows resolved.
+      description: One occurrence of an event.
       required: [begin, end]
       additionalProperties: false
       properties:
@@ -5903,7 +5694,6 @@ components:
             not match the pattern answers `422`.
         sourceRef:
           type: string
-          minLength: 1
           maxLength: 255
           description: >
             Your own key for this occurrence, opaque to OpenAgenda and stored as
@@ -5918,9 +5708,10 @@ components:
             The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER —
             the same occurrence can be sold out on pass Culture and open to the
             general public. At most one row per provider, so never more rows than
-            the `provider` enum has values. Leave it out to keep an occurrence's
-            stored rows (see below); `[]` sent with an occurrence the event does
-            not have yet is stored as such.
+            the `provider` enum has values. Absent on an occurrence that never
+            received any; `[]` is a value the field can hold, since an empty array
+            sent with an occurrence the event does not have yet is stored and
+            served as such.
 
             WRITTEN BY THE AVAILABILITY ENDPOINT. An ordinary event write can only
             SEED it, on an occurrence the event does not have yet — see below —
@@ -6006,8 +5797,18 @@ components:
             enabled on the agenda, which is checked for exactly this case and
             answers `422` `offers.disabled` otherwise. An event can thus be created
             with its inventory in a single call.
+
+            SERVED IN `timings[]` ONLY, and an earlier wording of this
+            paragraph promised more: `firstTiming` / `lastTiming` /
+            `nextTiming` copy the occurrence, and that copy used to carry the
+            rows. It carried them AS SYNCED — nothing resolves a compact copy,
+            and a compact listing does not even load the catalogue a sale
+            window would be read from. Serving them there contradicted the
+            rule stated above, that a row is served resolved or not at all, so
+            the copies no longer carry the field. Read `timings[]` for
+            inventory.
           items:
-            $ref: '#/components/schemas/TimingAvailabilityInput'
+            $ref: '#/components/schemas/TimingAvailability'
 
     TicketingProvider:
       type: string
@@ -6031,14 +5832,20 @@ components:
       required: [provider, status, syncedAt]
       additionalProperties: false
       description: >
-        What one ticketing provider says about one occurrence, as SERVED.
-        What a connector writes is the provider's raw word: see
-        `TimingAvailabilityInput`. `status` does not mean the same thing in
-        the two shapes.
+        What one ticketing provider says about one occurrence. THIS SCHEMA IS
+        READ AND WRITTEN, and `status` does not mean the same thing in the two
+        directions.
 
 
-        WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of
-        the moment of the read: with the sale window already applied
+        WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply
+        the sale window to it yourself: send `available` with its bounds and let
+        every read derive the window half from them. A connector that
+        pre-resolves its own window stores a value that is already stale the
+        moment the window moves, and the server re-derives on top of it.
+
+
+        WHAT YOU RECEIVE is that word RESOLVED, as of the moment of the read:
+        the provider's word of `syncedAt`, with the sale window already applied
         to it and the event's own `status` already answered over it. Take it as
         final. `onSaleFrom` and `onSaleThrough` say what produced it, and
         re-applying them to the value you received contradicts it - a full
@@ -6096,108 +5903,6 @@ components:
             When the connector READ this at the provider, with an explicit
             offset. A fact about the data, not about the feed: the event's
             `availabilityUpdatedAt` is set by the write, not by this stamp.
-        sourceRef:
-          type: string
-          minLength: 1
-          maxLength: 255
-          description: >
-            The provider's own key for this occurrence (a session, a stock, a
-            series child). Opaque to OpenAgenda.
-        onSaleFrom:
-          type: string
-          format: date-time
-        onSaleThrough:
-          type: string
-          format: date-time
-          description: At or after `onSaleFrom` when both are set.
-        closedBySource:
-          type: boolean
-          description: >
-            Provenance of a `salesClosed`, as far as the row can tell: `true`
-            on every row of a cancelled event, and wherever the connector stored
-            `true` - the provider shutting its own channel, or, when a connector
-            stored the flag on another status, a closure the window made later.
-            Absent or `false`
-            otherwise, which covers a sale window that elapsed AND a closure a
-            connector sent without the flag (see `TimingAvailabilityInput`): the
-            two cannot be told apart here. Do not derive a reopening from it -
-            take the status as served; the next read applies the window itself.
-
-            SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was
-            stored. A row served `soldOut` - including a full event's rows,
-            where the provider had shut its own channel - `limited`, or
-            `available` because its window reopened, carries no such flag: it
-            would be the provenance of a closure the row does not serve. What
-            was stored is kept in the column, it is what decides a later
-            reopening, and a read that does serve `salesClosed` shows it again.
-        bookingUrl:
-          type: string
-          readOnly: true
-          description: >
-            Where this provider sells THIS date: the booking page of the
-            (occurrence, provider) pair, when the source gave one for the date.
-            Absent otherwise, and then the provider's event-level page in
-            `offersAggregate.links` is where it sells the date. Absent on every
-            row of a cancelled event, like `links`: a sale that no longer exists
-            has no page.
-
-            An absolute `http(s)` URL, as the source wrote it, trimmed, and
-            with `http://` in front when it was written without a scheme. It is
-            not re-encoded, so it may carry characters a strict URI parser
-            refuses (an accented path, say). Hence no `format: uri` here.
-
-            ADDED BY THE READ, NEVER WRITTEN ON A ROW: `TimingAvailabilityInput`
-            does not declare it. What a write does with a row that carries it
-            depends on whether the write reads that row:
-
-            - a row only CARRIED back - on an occurrence sent with an `id` the
-              event has, for a provider not named in `availabilityAuthority` -
-              is not read, and the key goes back unnoticed;
-
-            - a row the write READS - a provider named in
-              `availabilityAuthority`, an occurrence sent without an `id` the
-              event has, every row of a create - is checked, and the key is
-              refused (`422` `offers.invalid` on the key): remove it from those
-              rows.
-
-            An occurrence sent with an `id` the event has keeps its page. A new
-            one has none, a copy of an event included: this API does not write
-            the per-date page.
-
-    TimingAvailabilityInput:
-      type: object
-      required: [provider, status, syncedAt]
-      additionalProperties: false
-      description: >
-        What one ticketing provider says about one occurrence, as WRITTEN.
-        A read serves it resolved: see `TimingAvailability`.
-
-
-        WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply
-        the sale window to it yourself: send `available` with its bounds and let
-        every read derive the window half from them. A connector that
-        pre-resolves its own window stores a value that is already stale the
-        moment the window moves, and the server re-derives on top of it.
-      properties:
-        provider:
-          allOf:
-            - $ref: '#/components/schemas/TicketingProvider'
-          description: Which ticketing source this row belongs to.
-        status:
-          type: string
-          enum:
-            [available, limited, soldOut, notYetOnSale, salesClosed, unknown]
-          description: >
-            The provider's raw word as of `syncedAt`. `mixed` is refused: it is
-            not a provider's word, only the aggregate's, where occurrences may
-            disagree.
-        syncedAt:
-          type: string
-          format: date-time
-          description: >
-            When the connector READ this at the provider, with an explicit
-            offset. A fact about the data, not about the feed: the event's
-            `availabilityUpdatedAt` is set by the write, not by this stamp.
             Must not be in the future.
         sourceRef:
           type: string
@@ -6216,24 +5921,19 @@ components:
         closedBySource:
           type: boolean
           description: >
-            Why a `salesClosed` you send is closed, which decides whether a later
-            read may reopen the row on its window alone. Send `true` when the
-            provider shut its own channel: the window never reopens the row.
-            It does not hold back the other half of the window, though: a sale
-            opening still in the future - an `onSaleFrom` on the row, or one
-            derived from the source's `onSaleFromBeforeBegin` - is served
-            `notYetOnSale` until it passes. Send it with `salesClosed` only:
-            stored on another status, it is served as provenance of a closure
-            the window makes later. Send `false` when only the sale window
-            elapsed: a read serves the row `available` again while it is inside
-            its window, which needs an `onSaleThrough` bound - sent on the row,
-            or derived from the source's `onSaleThroughBeforeBegin`; with none,
-            the row stays closed. ABSENT READS AS `true`: a `salesClosed` sent
-            without this flag is never reopened by its window. Simpler still, do
-            not send `salesClosed` for a window closure at all: send the
-            provider's word with its bounds, and every read derives the closure
-            from them. A cancelled event is not yours to write here: a read
-            derives it from the event's own `status`.
+            Provenance of a `salesClosed`: `true` when something other than the
+            window shut the sale - the provider shutting its own channel, or the
+            event's own `status` being `cancelled` - `false` or absent when only
+            the sale window elapsed. Decides whether a later read may reopen the
+            row on the window alone.
+
+            SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was
+            stored. A row served `soldOut` - including a full event's rows,
+            where the provider had shut its own channel - `limited`, or
+            `available` because its window reopened, carries no such flag: it
+            would be the provenance of a closure the row does not serve. What
+            was stored is kept in the column, it is what decides a later
+            reopening, and a read that does serve `salesClosed` shows it again.
 
     OffersSource:
       type: object
@@ -6440,23 +6140,34 @@ components:
             a per-date detail panel, say — could attach no URL to any line.
             This is that attribution, and nothing more.
 
-            EVENT-LEVEL: one entry per source, where that source sells the
-            event. Where a source sells ONE DATE is served on the inventory row
-            of that date, as `timings[].availability[].bookingUrl`, when the
-            source gave a page for the date; a row without it falls back on
-            the entry here for the same provider.
+            EVENT-LEVEL, and that is a property of THIS field — not a limit
+            of what OpenAgenda can hold, which is what an earlier wording of
+            this paragraph claimed. A per-(date, provider) booking URL is part
+            of the model and a connector can write one, through the **v2**
+            event API. This API neither returns nor accepts it: the value is
+            internal, `Timing` is `additionalProperties: false` here, and a
+            body carrying one is refused. WHICH refusal depends on the agenda:
+            ticketing is gated per agenda and that gate speaks first, so an
+            agenda without it answers `422` `offers.disabled` for the whole
+            write, and only one that has it reaches the strict schema check and
+            its `422` `schema.unknown`. Same split as the availability
+            endpoint, for which this document likewise declares no path.
 
-            That per-date page is read-only in this API: a connector writes it
-            through the **v2** event API, as an override of the occurrence
-            (`timings[].offers`). `TimingInput` is `additionalProperties: false`
-            and does not declare that override, so a body carrying one is
-            refused. WHICH refusal depends on the agenda: ticketing is gated
-            per agenda and that gate speaks first, so an agenda without it
-            answers `422` `offers.disabled` for the whole write, and only one
-            that has it reaches the strict check and its `422`. Same split as
-            the availability endpoint, for which this document likewise
-            declares no path. For what a write does with a row that carries
-            the served `bookingUrl`, see `TimingAvailability`.
+            An availability row does not carry one HERE either, and that is
+            now a limit of THIS API rather than of the model: the **v2** read
+            joins the override onto the row of the same (occurrence, provider)
+            pair and serves it as `bookingUrl`. This API strips it instead of
+            serving it undeclared, because `TimingAvailability` is
+            `additionalProperties: false` and a consumer validating against
+            this document would reject the row.
+
+            Declaring it needs the read/write split this document applies
+            everywhere else and not here: `Timing` and `TimingAvailability` are
+            reached by both the request bodies and the responses — the schema
+            says so itself — so a `readOnly` field on either offers a field the
+            API refuses. Splitting them is a contract change of its own, and
+            until it lands, read `links` as "where this source sells this
+            event", never "where this source sells this date".
           items:
             $ref: '#/components/schemas/OffersLink'
 
@@ -6736,9 +6447,8 @@ components:
         Agenda-specific additional fields. The available keys and the shape of
         each value are defined by the agenda's event form schema
         (`GET /agendas/{agendaUid}/events/schema`): each value follows its
-        field's `fieldType`, as a text per language (`{ "fr": "Concert" }`)
-        when the field carries `languages`. On a write, a key the schema does
-        not declare, or a translated value sent as a plain text, answers `422`.
+        field's `fieldType`. On a write, a key the schema does not declare
+        answers `422`.
 
 
         A `file`/`image` field is set by reference, like the native image:
@@ -7263,15 +6973,6 @@ components:
         '0': To control
         '1': Controlled
         '2': Published
-    ListedModerationState:
-      type: integer
-      enum: [-1, 0, 1, 2]
-      description: A moderation state an event list or facet report can include.
-      x-enum-descriptions:
-        '-1': Refused
-        '0': To control
-        '1': Controlled
-        '2': Published
     AccessibilityCode:
       type: string
       enum: [hi, ii, mi, pi, vi]
@@ -7313,7 +7014,6 @@ components:
         - firstTiming
         - lastTiming
         - nextTiming
-        - state
         - additionalFields
       example:
         uid: 9876543
@@ -7399,7 +7099,6 @@ components:
             begin: '2025-06-20T18:00:00+02:00',
             end: '2025-06-20T22:00:00+02:00',
           }
-        state: 2
         additionalFields: {}
       properties:
         uid:
@@ -7423,9 +7122,6 @@ components:
         featured:
           type: boolean
           readOnly: true
-          description: >-
-            Whether the agenda the event is read through features it; `false`
-            on an event read across agendas.
         image:
           oneOf:
             - $ref: '#/components/schemas/Image'
@@ -7448,8 +7144,7 @@ components:
             licensor (the organisation of the origin agenda, whichever agenda
             the event is read through) and the publisher (the organisation of
             the agenda read, which licenses its selection and its additional
-            fields, or of the origin agenda on an event read across agendas).
-            Indexed with the event and reindexed when either
+            fields). Indexed with the event and reindexed when either
             organisation changes. `null` on an event indexed before
             attribution was introduced, until it is reindexed, on an event
             whose origin agenda no longer exists, on an event of a private
@@ -7497,10 +7192,6 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Timing'
             - type: 'null'
-        state:
-          allOf:
-            - $ref: '#/components/schemas/ModerationState'
-          readOnly: true
         additionalFields:
           $ref: '#/components/schemas/AdditionalFields'
 
@@ -7534,7 +7225,6 @@ components:
         - firstTiming
         - lastTiming
         - nextTiming
-        - state
         - additionalFields
         # detailed-only fields
         - longDescription
@@ -7544,6 +7234,7 @@ components:
         - updatedAt
         - accessibility
         - age
+        - state
         - links
         - extIds
         - sourceAgendas
@@ -7682,9 +7373,6 @@ components:
         featured:
           type: boolean
           readOnly: true
-          description: >-
-            Whether the agenda the event is read through features it; `false`
-            on an event read across agendas.
         image:
           oneOf:
             - $ref: '#/components/schemas/Image'
@@ -7707,8 +7395,7 @@ components:
             licensor (the organisation of the origin agenda, whichever agenda
             the event is read through) and the publisher (the organisation of
             the agenda read, which licenses its selection and its additional
-            fields, or of the origin agenda on an event read across agendas).
-            Indexed with the event and reindexed when either
+            fields). Indexed with the event and reindexed when either
             organisation changes. `null` on an event indexed before
             attribution was introduced, until it is reindexed, on an event
             whose origin agenda no longer exists, on an event of a private
@@ -8004,9 +7691,7 @@ components:
 
 
         A body that replaces an event and leaves `image` out removes the
-        image and its credits. The event's languages are those its translated
-        fields carry: a language the body leaves out is removed. An event's
-        privacy is derived from its agenda.
+        image and its credits. An event's privacy is derived from its agenda.
       additionalProperties: false
       properties:
         title:
@@ -8030,7 +7715,7 @@ components:
             The event's occurrences. Required for a publishable event; the
             server enforces the exact requirement for the target agenda.
           items:
-            $ref: '#/components/schemas/TimingInput'
+            $ref: '#/components/schemas/Timing'
         availabilityAuthority:
           type: [array, 'null']
           maxItems: 7
@@ -8109,7 +7794,7 @@ components:
 
             It settles the contract question, not the one of scale: large or
             frequent inventory syncs still belong on the availability endpoint
-            (see `TimingInput.availability`), since the ordinary event routes cap the
+            (see `Timing.availability`), since the ordinary event routes cap the
             body at 100 kB and validate the whole compiled event.
         location:
           description: >
@@ -8184,10 +7869,7 @@ components:
       type: object
       description: >
         Partial update body: every field is optional, and only the provided
-        fields are changed. A translated field changes only the languages it
-        sends; its other languages keep their text. To remove a language,
-        replace the event without it. A patch that adds a language sends it
-        in each field the event requires, `title` and `description` at least.
+        fields are changed.
       additionalProperties: false
       properties:
         title:
@@ -8203,7 +7885,7 @@ components:
         timings:
           type: array
           items:
-            $ref: '#/components/schemas/TimingInput'
+            $ref: '#/components/schemas/Timing'
         availabilityAuthority:
           type: [array, 'null']
           maxItems: 7
@@ -8282,7 +7964,7 @@ components:
 
             It settles the contract question, not the one of scale: large or
             frequent inventory syncs still belong on the availability endpoint
-            (see `TimingInput.availability`), since the ordinary event routes cap the
+            (see `Timing.availability`), since the ordinary event routes cap the
             body at 100 kB and validate the whole compiled event.
         location:
           oneOf:
@@ -8525,14 +8207,6 @@ components:
         attendanceMode:
           { type: array, items: { type: integer, enum: [1, 2, 3] } }
         featured: { type: boolean }
-        state:
-          type: array
-          description: >
-            Moderation states to count. A state other than `2` takes a
-            moderator or administrator role on the agenda; any other caller
-            gets `403`.
-          items:
-            $ref: '#/components/schemas/ListedModerationState'
         locationUid:
           type: array
           items: { type: integer, minimum: 1, maximum: 2147483647 }

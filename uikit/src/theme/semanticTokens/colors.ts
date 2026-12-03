@@ -149,12 +149,8 @@ export const semanticColors = defineSemanticTokens.colors({
     },
   },
   warning: {
-    // On `warning.500`, too light for white text (1.98:1): dark gives 6.4:1
     contrast: {
-      value: {
-        _light: '{colors.oaGray.900}',
-        _dark: '{colors.oaGray.900}',
-      },
+      value: { _light: 'white', _dark: 'white' },
     },
     fg: {
       value: { _light: '{colors.warning.600}', _dark: '{colors.warning.300}' },

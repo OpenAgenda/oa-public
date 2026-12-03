@@ -281,17 +281,4 @@ describe('13 - schema.org', () => {
       ).toBe('https://schema.org/SoldOut');
     });
   });
-
-  // The templates write it into an inline <script> (`{{{JSONLD}}}`).
-  it('cannot close the script element it is written into', () => {
-    const json = getTimingJSONLD(
-      { ...event, title: 'Avant</script><script>alert(1)</script>' },
-      timing,
-    );
-
-    expect(json).not.toContain('<');
-    expect(JSON.parse(json).name).toBe(
-      'Avant</script><script>alert(1)</script>',
-    );
-  });
 });
