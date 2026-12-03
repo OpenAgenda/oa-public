@@ -634,7 +634,7 @@ export class Members extends HeyApiClient {
      *
      * Adds the person at `email` to the agenda's members with `role`, and sends them an email from the caller. When a user account carries the address, the member is tied to it (`status: active`); otherwise the email invites the person to sign up, and the member is an invitation (`status: invited`) until they do. Answers `201` with the new member.
      *
-     * An address already among the agenda's members answers `200` with that member and sends no email. An invitation whose address now belongs to a user account is tied to it. The role becomes `role` when `role` is higher, for an invitation or for a member whose account carries the address, and is never lowered.
+     * An address already among the agenda's members answers `200` with that member and sends no email. An address a user account carries designates that account's member, and an invitation whose address now belongs to a user account is tied to it. The role becomes `role` when `role` is higher, for an invitation or for a member whose account carries the address, and is never lowered.
      *
      * The agenda's administrators invite any role. Its moderators invite a role below theirs, and moderators when the agenda's settings allow it. Anyone else is refused with `403`.
      *
@@ -686,7 +686,7 @@ export class Members extends HeyApiClient {
     /**
      * Update one of the members
      *
-     * Changes the role or the contact fields of a member, or of an invitation. The fields the body leaves out keep their value, and a contact field sent as `null` is emptied. Changing the `email` of an invitation sends it again, to the new address.
+     * Changes the role or the contact fields of a member, or of an invitation. The fields the body leaves out keep their value, and a contact field sent as `null` is emptied, unless the agenda requires it, which is refused with `422`. Changing the `email` of an invitation sends it again, to the new address.
      *
      * The agenda's administrators change any member, role included. Its moderators change the contact fields of a member whose role is not above theirs, and of an invitation they may send. Every member changes their own contact fields. Only administrators change a role. Anyone else is refused with `403`.
      *

@@ -430,10 +430,10 @@ export const zMemberInvite = z.object({
  */
 export const zMemberPatch = z.object({
     role: zMemberRole.optional(),
-    name: z.string().nullish(),
+    name: z.string().max(255).nullish(),
     email: z.string().email().optional(),
     phone: z.string().nullish(),
-    organization: z.string().nullish(),
+    organization: z.string().max(255).nullish(),
     position: z.string().nullish()
 });
 
