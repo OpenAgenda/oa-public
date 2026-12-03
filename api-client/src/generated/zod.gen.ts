@@ -425,7 +425,7 @@ export const zMemberInvite = z.object({
 });
 
 /**
- * The fields to change. A field left out keeps its value, and a field sent as `null` is emptied, but for `email`, which an invitation is sent to.
+ * The fields to change: a field left out keeps its value, and a field sent as `null` is emptied.
  *
  */
 export const zMemberPatch = z.object({
@@ -2880,7 +2880,7 @@ export const zAgendasMembersInvitePath = z.object({
 });
 
 /**
- * The address was already among the members.
+ * The member the address already designates.
  */
 export const zAgendasMembersInviteResponse = zMember;
 

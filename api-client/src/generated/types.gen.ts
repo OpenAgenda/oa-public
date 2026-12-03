@@ -863,7 +863,7 @@ export type MemberInvite = {
 };
 
 /**
- * The fields to change. A field left out keeps its value, and a field sent as `null` is emptied, but for `email`, which an invitation is sent to.
+ * The fields to change: a field left out keeps its value, and a field sent as `null` is emptied.
  *
  */
 export type MemberPatch = {
@@ -5664,7 +5664,7 @@ export type AgendasMembersInviteError = AgendasMembersInviteErrors[keyof Agendas
 
 export type AgendasMembersInviteResponses = {
     /**
-     * The address was already among the members.
+     * The member the address already designates.
      */
     200: Member;
     /**
