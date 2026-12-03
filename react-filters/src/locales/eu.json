@@ -1,10 +1,4 @@
 {
-  "ReactFilters.DateRangePicker.endDate": "Amaiera data",
-  "ReactFilters.DateRangePicker.month": "Hilabetea",
-  "ReactFilters.DateRangePicker.nextMonth": "Hurrengo hilabetea",
-  "ReactFilters.DateRangePicker.previousMonth": "Aurreko hilabetea",
-  "ReactFilters.DateRangePicker.startDate": "Hasiera data",
-  "ReactFilters.DateRangePicker.year": "Urtea",
   "ReactFilters.messages.filterTitles.age": "Adina",
   "ReactFilters.messages.filterTitles.valid": "Betetze-maila",
   "ReactFilters.messages.valid.invalid": "Ez da betetzen",

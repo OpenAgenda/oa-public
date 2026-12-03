@@ -1,6 +1,5 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { toEventSchema } from '@openagenda/sdk-js/schema-org';
-import toScriptJson from '../utils/toScriptJson.js';
 
 // One date of the event by default: its availability and booking page are
 // that date's. `wholeEvent` is for a span standing for the whole event (the
@@ -25,6 +24,5 @@ export default (
     },
   );
 
-  // Written into an inline `<script>` by the templates (`{{{JSONLD}}}`).
-  return toScriptJson(schemaOrg);
+  return JSON.stringify(schemaOrg);
 };

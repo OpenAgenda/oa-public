@@ -9,7 +9,7 @@ import React, {
   useRef,
   useImperativeHandle,
 } from 'react';
-import { defineMessages, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import useIsomorphicLayoutEffectModule from 'react-use/lib/useIsomorphicLayoutEffect.js';
 import useLatestModule from 'react-use/lib/useLatest.js';
 import usePreviousModule from 'react-use/lib/usePrevious.js';
@@ -25,33 +25,6 @@ import useLoadTimingsData from '../../hooks/useLoadTimingsData.js';
 const useIsomorphicLayoutEffect = useIsomorphicLayoutEffectModule.default || useIsomorphicLayoutEffectModule;
 const useLatest = useLatestModule.default || useLatestModule;
 const usePrevious = usePreviousModule.default || usePreviousModule;
-
-const messages = defineMessages({
-  startDate: {
-    id: 'ReactFilters.DateRangePicker.startDate',
-    defaultMessage: 'Start date',
-  },
-  endDate: {
-    id: 'ReactFilters.DateRangePicker.endDate',
-    defaultMessage: 'End date',
-  },
-  month: {
-    id: 'ReactFilters.DateRangePicker.month',
-    defaultMessage: 'Month',
-  },
-  year: {
-    id: 'ReactFilters.DateRangePicker.year',
-    defaultMessage: 'Year',
-  },
-  previousMonth: {
-    id: 'ReactFilters.DateRangePicker.previousMonth',
-    defaultMessage: 'Previous month',
-  },
-  nextMonth: {
-    id: 'ReactFilters.DateRangePicker.nextMonth',
-    defaultMessage: 'Next month',
-  },
-});
 
 const dateDisplayFormats = {
   en: 'MMM d, yyyy', // Jan 1, 2024
@@ -298,8 +271,6 @@ function DateRangePicker(
     },
   }));
 
-  const locale = dateFnsLocale || dateFnsLocaleEN;
-
   const dayContentRenderer = useCallback(
     (day) => {
       const isActive = data.find(
@@ -308,35 +279,13 @@ function DateRangePicker(
       return (
         <span
           className={isActive ? 'rdrDayWithTimings' : 'rdrDayWithoutTimings'}
-          // Names the day's button: the number alone does not say its month.
-          // No element inside instead: the stylesheet draws on every span here
-          role="img"
-          aria-label={format(day, 'PPPP', { locale })}
         >
           {format(day, 'd')}
         </span>
       );
     },
-    [data, locale],
+    [data],
   );
-
-  const ariaLabels = useMemo(() => {
-    const dateInput = {
-      startDate: intl.formatMessage(messages.startDate),
-      endDate: intl.formatMessage(messages.endDate),
-    };
-
-    return {
-      // The library looks the fields up by range key
-      dateInput: Object.fromEntries(
-        (ranges ?? []).map(({ key }) => [key, dateInput]),
-      ),
-      monthPicker: intl.formatMessage(messages.month),
-      yearPicker: intl.formatMessage(messages.year),
-      prevButton: intl.formatMessage(messages.previousMonth),
-      nextButton: intl.formatMessage(messages.nextMonth),
-    };
-  }, [intl, ranges]);
 
   const dateRangePickerProps = {
     showSelectionPreview: true,
@@ -345,7 +294,7 @@ function DateRangePicker(
     months: 1,
     ranges,
     direction: 'horizontal',
-    locale,
+    locale: dateFnsLocale || dateFnsLocaleEN,
     staticRanges,
     inputRanges,
     focusedRange,
@@ -356,7 +305,6 @@ function DateRangePicker(
     shownDate: shownDate ? new Date(shownDate) : undefined,
     onShownDateChange,
     dayContentRenderer,
-    ariaLabels,
     ...otherProps,
   };
 

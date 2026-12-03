@@ -1,11 +1,5 @@
 {
   "ReactFilters.DateRangeFilter.startDate": "Kregiñ",
-  "ReactFilters.DateRangePicker.endDate": "Deiziad echuiñ",
-  "ReactFilters.DateRangePicker.month": "Miz",
-  "ReactFilters.DateRangePicker.nextMonth": "Miz da-heul",
-  "ReactFilters.DateRangePicker.previousMonth": "Miz kent",
-  "ReactFilters.DateRangePicker.startDate": "Deiziad kregiñ",
-  "ReactFilters.DateRangePicker.year": "Bloaz",
   "ReactFilters.DefinedRangeFilter.startDate": "Kregiñ",
   "ReactFilters.Sort.chronological": "Urzh kronologel",
   "ReactFilters.Sort.chronologicalDescription": "An deiziadoù da zont da gentañ",

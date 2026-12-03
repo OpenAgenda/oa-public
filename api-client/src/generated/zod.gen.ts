@@ -12,12 +12,9 @@ export const zError = z.object({
             'unauthorized',
             'read_only_credential',
             'insufficient_scope',
-            'transverse_access_required',
             'agenda_not_granted',
             'forbidden',
             'not_found',
-            'conflict',
-            'last_administrator',
             'too_many_requests',
             'service_unavailable'
         ]),
@@ -294,7 +291,7 @@ export const zLocationList = z.object({
 });
 
 /**
- * A level of access to an agenda's data, as the field rules of its forms name them.
+ * A level of access to an agenda's data, as the field rules of its event form name them.
  *
  */
 export const zAccessLevel = z.enum([
@@ -315,7 +312,6 @@ export const zFormSchemaField = z.object({
     field: z.string().optional(),
     path: z.string().optional(),
     fieldType: z.string().optional(),
-    languages: z.array(z.string()).optional(),
     type: z.string().optional(),
     slug: z.string().optional(),
     label: z.union([
@@ -357,13 +353,6 @@ export const zEventFormSchema = z.object({
     fields: z.array(zFormSchemaField)
 });
 
-/**
- * The member form of an agenda, as the caller reads it.
- */
-export const zMemberFormSchema = z.object({
-    fields: z.array(zFormSchemaField)
-});
-
 export const zMemberRole = z.enum([
     'administrator',
     'moderator',
@@ -399,100 +388,6 @@ export const zNetworkList = z.object({
     pagination: zPagination
 });
 
-export const zMemberStatus = z.enum(['active', 'invited']);
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
- *
- */
-export const zMeMember = z.object({
-    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).readonly(),
-    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    role: zMemberRole,
-    status: zMemberStatus,
-    name: z.string().nullable(),
-    email: z.string().nullable(),
-    phone: z.string().nullable(),
-    organization: z.string().nullable(),
-    position: z.string().nullable(),
-    additionalFields: z.record(z.unknown()),
-    valid: z.boolean(),
-    eventCount: z.number().int(),
-    createdAt: z.string().datetime({ offset: true }).readonly(),
-    updatedAt: z.string().datetime({ offset: true }).readonly()
-});
-
-/**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account; a field the caller may not read is `null`.
- *
- */
-export const zMember = z.object({
-    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).readonly(),
-    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
-    role: zMemberRole,
-    status: zMemberStatus,
-    name: z.string().nullable(),
-    email: z.string().nullable(),
-    phone: z.string().nullable(),
-    organization: z.string().nullable(),
-    position: z.string().nullable(),
-    additionalFields: z.record(z.unknown()).nullable(),
-    eventCount: z.number().int(),
-    createdAt: z.string().datetime({ offset: true }).readonly(),
-    updatedAt: z.string().datetime({ offset: true }).readonly()
-});
-
-/**
- * The `id` of a member, or of an invitation.
- */
-export const zMemberRef = z.object({
-    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * What a write answers: the member, or its `id` alone to a token or a key granted `members:write` without `members:read`.
- *
- */
-export const zMemberWriteResult = z.union([
-    zMember,
-    zMemberRef
-]);
-
-export const zMemberList = z.object({
-    data: z.array(zMember),
-    pagination: zPagination
-});
-
-/**
- * The person to invite, by address, and the role they get.
- */
-export const zMemberInvite = z.object({
-    email: z.string().email(),
-    role: zMemberRole
-});
-
-/**
- * The fields to change: a field left out keeps its value, and a field sent as `null` is emptied.
- *
- */
-export const zMemberPatch = z.object({
-    role: zMemberRole.optional(),
-    name: z.string().max(255).nullish(),
-    email: z.string().email().optional(),
-    phone: z.string().nullish(),
-    organization: z.string().max(255).nullish(),
-    position: z.string().nullish(),
-    additionalFields: z.record(z.unknown()).optional()
-});
-
-/**
- * Identifies the removed member, or the withdrawn invitation.
- */
-export const zMemberDeletionResult = z.object({
-    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    deleted: z.literal(true)
-});
-
 /**
  * A ticketing source OpenAgenda knows. `passculture` is the published spelling here; the `registration` service of the same name is spelled `passCulture` — two fields, two namespaces.
  *
@@ -508,9 +403,11 @@ export const zTicketingProvider = z.enum([
 ]);
 
 /**
- * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
+ * What one ticketing provider says about one occurrence. THIS SCHEMA IS READ AND WRITTEN, and `status` does not mean the same thing in the two directions.
  *
- * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
+ *
+ * WHAT YOU RECEIVE is that word RESOLVED, as of the moment of the read: the provider's word of `syncedAt`, with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
  *
  * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
  *
@@ -533,55 +430,18 @@ export const zTimingAvailability = z.object({
     sourceRef: z.string().min(1).max(255).optional(),
     onSaleFrom: z.string().datetime({ offset: true }).optional(),
     onSaleThrough: z.string().datetime({ offset: true }).optional(),
-    closedBySource: z.boolean().optional(),
-    bookingUrl: z.string().readonly().optional()
+    closedBySource: z.boolean().optional()
 });
 
 /**
- * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
- *
+ * One occurrence of an event.
  */
 export const zTiming = z.object({
     begin: z.string().datetime({ offset: true }),
     end: z.string().datetime({ offset: true }),
     id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
-    sourceRef: z.string().min(1).max(255).optional(),
+    sourceRef: z.string().max(255).optional(),
     availability: z.array(zTimingAvailability).max(7).optional()
-});
-
-/**
- * What one ticketing provider says about one occurrence, as WRITTEN. A read serves it resolved: see `TimingAvailability`.
- *
- * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
- *
- */
-export const zTimingAvailabilityInput = z.object({
-    provider: zTicketingProvider,
-    status: z.enum([
-        'available',
-        'limited',
-        'soldOut',
-        'notYetOnSale',
-        'salesClosed',
-        'unknown'
-    ]),
-    syncedAt: z.string().datetime({ offset: true }),
-    sourceRef: z.string().min(1).max(255).optional(),
-    onSaleFrom: z.string().datetime({ offset: true }).optional(),
-    onSaleThrough: z.string().datetime({ offset: true }).optional(),
-    closedBySource: z.boolean().optional()
-});
-
-/**
- * One occurrence of an event, as WRITTEN. A read serves it as `Timing`, with its inventory rows resolved.
- *
- */
-export const zTimingInput = z.object({
-    begin: z.string().datetime({ offset: true }),
-    end: z.string().datetime({ offset: true }),
-    id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
-    sourceRef: z.string().min(1).max(255).optional(),
-    availability: z.array(zTimingAvailabilityInput).max(7).optional()
 });
 
 /**
@@ -707,9 +567,24 @@ export const zAccessibility = z.object({
 }).nullable();
 
 /**
- * A single way for attendees to register.
+ * A single way for attendees to register, as SERVED. A write sends `RegistrationInput`, which has no `source`.
+ *
  */
 export const zRegistration = z.object({
+    type: z.enum([
+        'phone',
+        'email',
+        'link'
+    ]).optional(),
+    value: z.string().optional(),
+    source: z.enum(['offers']).optional()
+});
+
+/**
+ * A single way for attendees to register, as WRITTEN. A read serves it as `Registration`, together with the links the read adds from the ticketing sources (marked `source: offers`), which are not written back.
+ *
+ */
+export const zRegistrationInput = z.object({
     type: z.enum([
         'phone',
         'email',
@@ -803,7 +678,7 @@ export const zExtId = z.object({
 });
 
 /**
- * Agenda-specific additional fields. The available keys and the shape of each value are defined by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`): each value follows its field's `fieldType`, as a text per language (`{ "fr": "Concert" }`) when the field carries `languages`. On a write, a key the schema does not declare, or a translated value sent as a plain text, answers `422`.
+ * Agenda-specific additional fields. The available keys and the shape of each value are defined by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`): each value follows its field's `fieldType`. On a write, a key the schema does not declare answers `422`.
  *
  * A `file`/`image` field is set by reference, like the native image: stage the bytes via `POST /agendas/{uid}/uploads`, then send `{ ref, name? }` here (`name` is the original filename, used for the download; optional), or `null` to clear it. On read the same field returns the stored descriptor `{ originalName, extension, filename }`, where `filename` is the stored object's key; the API does not return its absolute URL.
  *
@@ -827,7 +702,7 @@ export const zAgendaLocationSetRef = z.object({
 }).nullable();
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation.
+ * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
  *
  */
 export const zMeAgendaItemDetailed = z.object({
@@ -842,25 +717,6 @@ export const zMeAgendaItemDetailed = z.object({
     createdAt: z.string().datetime({ offset: true }).nullable(),
     network: zAgendaNetworkRef,
     locationSet: zAgendaLocationSetRef
-});
-
-/**
- * An agenda the authenticated user is a member of, with their member record on it.
- *
- */
-export const zMeAgenda = z.object({
-    uid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).readonly(),
-    slug: z.string().readonly(),
-    title: z.string().nullable(),
-    description: z.string().nullable(),
-    image: zImage.nullable(),
-    official: z.boolean(),
-    private: z.boolean(),
-    role: zMemberRole,
-    createdAt: z.string().datetime({ offset: true }).nullable(),
-    network: zAgendaNetworkRef,
-    locationSet: zAgendaLocationSetRef,
-    member: zMeMember
 });
 
 export const zMeAgendaList = z.object({
@@ -966,16 +822,6 @@ export const zModerationState = z.union([
 ]);
 
 /**
- * A moderation state an event list or facet report can include.
- */
-export const zListedModerationState = z.union([
-    z.literal(-1),
-    z.literal(0),
-    z.literal(1),
-    z.literal(2)
-]);
-
-/**
  * Accessibility facility code.
  */
 export const zAccessibilityCode = z.enum([
@@ -1011,7 +857,6 @@ export const zEventSummary = z.object({
     firstTiming: zTiming.nullable(),
     lastTiming: zTiming.nullable(),
     nextTiming: zTiming.nullable(),
-    state: zModerationState.readonly(),
     additionalFields: zAdditionalFields
 });
 
@@ -1177,7 +1022,7 @@ export const zEventLocationRef = z.object({
  *
  * Required fields depend on the target agenda: an event needs at least `title`, `description` and `timings`, plus a `location` unless it is online-only, plus whatever the agenda marks required; a missing one answers `422` with the per-field set under `error.errors[]`.
  *
- * A body that replaces an event and leaves `image` out removes the image and its credits. The event's languages are those its translated fields carry: a language the body leaves out is removed. An event's privacy is derived from its agenda.
+ * A body that replaces an event and leaves `image` out removes the image and its credits. An event's privacy is derived from its agenda.
  *
  */
 export const zEventInput = z.object({
@@ -1186,14 +1031,14 @@ export const zEventInput = z.object({
     longDescription: zLocalizedString.optional(),
     conditions: zLocalizedString.optional(),
     keywords: zLocalizedStringArray.optional(),
-    timings: z.array(zTimingInput).optional(),
+    timings: z.array(zTiming).optional(),
     availabilityAuthority: z.array(zTicketingProvider).max(7).nullish(),
     location: zEventLocationRef.nullish(),
     attendanceMode: zAttendanceMode.optional(),
     onlineAccessLink: z.string().url().nullish(),
     accessibility: zAccessibility.optional(),
     age: zAgeRange.optional(),
-    registration: z.array(zRegistration).optional(),
+    registration: z.array(zRegistrationInput).optional(),
     extIds: z.array(zExtId).optional(),
     state: zModerationState.optional(),
     status: zEventStatus.optional(),
@@ -1204,7 +1049,7 @@ export const zEventInput = z.object({
 });
 
 /**
- * Partial update body: every field is optional, and only the provided fields are changed. A translated field changes only the languages it sends; its other languages keep their text. To remove a language, replace the event without it. A patch that adds a language sends it in each field the event requires, `title` and `description` at least.
+ * Partial update body: every field is optional, and only the provided fields are changed.
  *
  */
 export const zEventPatch = z.object({
@@ -1213,14 +1058,14 @@ export const zEventPatch = z.object({
     longDescription: zLocalizedString.optional(),
     conditions: zLocalizedString.optional(),
     keywords: zLocalizedStringArray.optional(),
-    timings: z.array(zTimingInput).optional(),
+    timings: z.array(zTiming).optional(),
     availabilityAuthority: z.array(zTicketingProvider).max(7).nullish(),
     location: zEventLocationRef.nullish(),
     attendanceMode: zAttendanceMode.optional(),
     onlineAccessLink: z.string().url().nullish(),
     accessibility: zAccessibility.optional(),
     age: zAgeRange.optional(),
-    registration: z.array(zRegistration).optional(),
+    registration: z.array(zRegistrationInput).optional(),
     extIds: z.array(zExtId).optional(),
     state: zModerationState.optional(),
     status: zEventStatus.optional(),
@@ -1231,7 +1076,8 @@ export const zEventPatch = z.object({
 });
 
 /**
- * Identifies the removed resource.
+ * Confirmation returned by a delete: the uid of the removed resource and a `deleted: true` marker.
+ *
  */
 export const zDeletionResult = z.object({
     uid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
@@ -1336,7 +1182,6 @@ export const zEventFilters = z.object({
         z.literal(3)
     ])).optional(),
     featured: z.boolean().optional(),
-    state: z.array(zListedModerationState).optional(),
     locationUid: z.array(z.number().int().gte(1).lte(2147483647)).optional(),
     locationExtId: z.object({
         key: z.string().optional(),
@@ -1729,7 +1574,7 @@ export const zMeAgendaItemWritable = z.object({
 });
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation.
+ * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
  *
  */
 export const zMeAgendaItemDetailedWritable = z.object({
@@ -1744,116 +1589,9 @@ export const zMeAgendaItemDetailedWritable = z.object({
     locationSet: zAgendaLocationSetRef
 });
 
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
- *
- */
-export const zMeMemberWritable = z.object({
-    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    role: zMemberRole,
-    status: zMemberStatus,
-    name: z.string().nullable(),
-    email: z.string().nullable(),
-    phone: z.string().nullable(),
-    organization: z.string().nullable(),
-    position: z.string().nullable(),
-    additionalFields: z.record(z.unknown()),
-    valid: z.boolean(),
-    eventCount: z.number().int()
-});
-
-/**
- * An agenda the authenticated user is a member of, with their member record on it.
- *
- */
-export const zMeAgendaWritable = z.object({
-    title: z.string().nullable(),
-    description: z.string().nullable(),
-    image: zImage.nullable(),
-    official: z.boolean(),
-    private: z.boolean(),
-    role: zMemberRole,
-    createdAt: z.string().datetime({ offset: true }).nullable(),
-    network: zAgendaNetworkRef,
-    locationSet: zAgendaLocationSetRef,
-    member: zMeMemberWritable
-});
-
-/**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account; a field the caller may not read is `null`.
- *
- */
-export const zMemberWritable = z.object({
-    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
-    role: zMemberRole,
-    status: zMemberStatus,
-    name: z.string().nullable(),
-    email: z.string().nullable(),
-    phone: z.string().nullable(),
-    organization: z.string().nullable(),
-    position: z.string().nullable(),
-    additionalFields: z.record(z.unknown()).nullable(),
-    eventCount: z.number().int()
-});
-
-/**
- * What a write answers: the member, or its `id` alone to a token or a key granted `members:write` without `members:read`.
- *
- */
-export const zMemberWriteResultWritable = z.union([
-    zMemberWritable,
-    zMemberRef
-]);
-
-export const zMemberListWritable = z.object({
-    data: z.array(zMemberWritable),
-    pagination: zPagination
-});
-
 export const zMeAgendaListWritable = z.object({
     data: z.array(z.union([zMeAgendaItemDetailedWritable, zMeAgendaItemWritable])),
     pagination: zPagination
-});
-
-/**
- * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
- *
- * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
- *
- * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
- *
- * A full event serves every row `soldOut`, with no exception: a row whose sale has not opened yet, one whose window has elapsed, and one whose provider shut its own channel are all served `soldOut`. The status is set on the whole event while stock is managed per provider, so it decides; for a visitor looking to book, the answer is the same in all three cases. Nothing is overwritten - the column keeps what the provider synced, and the next read of an event no longer full serves it again.
- *
- * WHAT TELLS YOU A ROW WAS DICTATED is the event's own `status`, in this same document: a decision taken on the whole event is served on the global field rather than copied onto every row. `onSaleFrom` and `onSaleThrough` are not that mark - they are a fact about the provider's channel, and under a dictating status they no longer explain the value you received. ASK FOR `status` IN YOUR FIELD SELECTION if you need the mark: a selection that leaves it out - `?if[]=uid,timings` - is served the dictated rows with nothing in the response saying so.
- *
- */
-export const zTimingAvailabilityWritable = z.object({
-    provider: zTicketingProvider,
-    status: z.enum([
-        'available',
-        'limited',
-        'soldOut',
-        'notYetOnSale',
-        'salesClosed',
-        'unknown'
-    ]),
-    syncedAt: z.string().datetime({ offset: true }),
-    sourceRef: z.string().min(1).max(255).optional(),
-    onSaleFrom: z.string().datetime({ offset: true }).optional(),
-    onSaleThrough: z.string().datetime({ offset: true }).optional(),
-    closedBySource: z.boolean().optional()
-});
-
-/**
- * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
- *
- */
-export const zTimingWritable = z.object({
-    begin: z.string().datetime({ offset: true }),
-    end: z.string().datetime({ offset: true }),
-    id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
-    sourceRef: z.string().min(1).max(255).optional(),
-    availability: z.array(zTimingAvailabilityWritable).max(7).optional()
 });
 
 /**
@@ -1907,7 +1645,7 @@ export const zEventWritable = z.object({
     imageCredits: z.string().max(255).nullable(),
     keywords: zLocalizedStringArray,
     canonicalUrl: z.string().url().nullable(),
-    timings: z.array(zTimingWritable),
+    timings: z.array(zTiming),
     location: zEventLocationWritable.nullable(),
     attendanceMode: zAttendanceMode,
     onlineAccessLink: z.string().url().nullable(),
@@ -2010,22 +1748,6 @@ export const zAgendaFilterSlug = z.array(z.string());
  *
  */
 export const zMeAgendaFilterSlug = z.array(z.string());
-
-/**
- * The member's `id`.
- */
-export const zMemberId = z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' });
-
-/**
- * Restrict to the members holding one of these roles. Repeat the parameter for multiple values.
- *
- */
-export const zMemberFilterRole = z.array(zMemberRole);
-
-/**
- * Restrict to the members with this status.
- */
-export const zMemberFilterStatus = zMemberStatus;
 
 /**
  * Restrict to the memberships holding one of these roles. Repeat the parameter for multiple values.
@@ -2274,12 +1996,6 @@ export const zFilterAttendanceMode = z.array(zAttendanceMode);
 export const zFilterFeatured = z.boolean();
 
 /**
- * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
- *
- */
-export const zFilterState = z.array(zListedModerationState);
-
-/**
  * Restrict to events held at these location uids.
  */
 export const zFilterLocationUid = z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647)));
@@ -2473,92 +2189,6 @@ export const zAgendasOverviewPath = z.object({
  */
 export const zAgendasOverviewResponse = zAgendaOverview;
 
-export const zEventsListQuery = z.object({
-    after: z.string().optional(),
-    limit: z.number().int().gte(1).lte(100).optional().default(20),
-    detailed: z.boolean().optional().default(false),
-    fields: z.array(z.string()).optional(),
-    sort: z.enum([
-        'timings.asc',
-        'timingsWithFeatured.asc',
-        'lastTiming.asc',
-        'lastTimingWithFeatured.asc',
-        'updatedAt.asc',
-        'updatedAt.desc',
-        'availabilityUpdatedAt.asc',
-        'availabilityUpdatedAt.desc',
-        'location.name.asc',
-        'location.name.desc',
-        'location.adminLevel4.asc',
-        'location.adminLevel4.desc',
-        'score'
-    ]).optional(),
-    search: z.string().optional(),
-    threshold: z.union([
-        z.literal('off'),
-        z.literal('auto'),
-        z.number().gte(0)
-    ]).optional().default('off'),
-    uid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
-    slug: z.array(z.string()).optional(),
-    extId: z.object({
-        key: z.string(),
-        value: z.string()
-    }).optional(),
-    keyword: z.array(z.string()).optional(),
-    language: z.array(z.string()).optional(),
-    accessibility: z.array(zAccessibilityCode).optional(),
-    status: z.array(zEventStatus).optional(),
-    attendanceMode: z.array(zAttendanceMode).optional(),
-    locationUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
-    locationExtId: z.object({
-        key: z.string(),
-        value: z.string()
-    }).optional(),
-    adminLevel1: z.array(z.string()).optional(),
-    adminLevel2: z.array(z.string()).optional(),
-    adminLevel3: z.array(z.string()).optional(),
-    adminLevel4: z.array(z.string()).optional(),
-    adminLevel5: z.array(z.string()).optional(),
-    adminLevel6: z.array(z.string()).optional(),
-    countryCode: z.array(z.string().regex(/^[A-Za-z]{2}$/)).optional(),
-    bbox: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
-    near: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
-    radius: z.number().int().gte(1).optional(),
-    originAgendaUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
-    originAgendaOfficial: z.boolean().optional(),
-    relative: z.array(z.enum([
-        'passed',
-        'upcoming',
-        'current'
-    ])).optional(),
-    timings: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
-    localTime: z.object({
-        gte: z.number().int().gte(0).lte(1440).optional(),
-        lte: z.number().int().gte(0).lte(1440).optional()
-    }).optional(),
-    createdAt: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
-    updatedAt: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
-    age: z.object({
-        gte: z.number().int().gte(0).lte(2147483647).optional(),
-        lte: z.number().int().gte(0).lte(2147483647).optional()
-    }).optional()
-});
-
-/**
- * A page of events.
- */
-export const zEventsListResponse = zEventList;
-
 export const zAgendasEventsListPath = z.object({
     agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
 });
@@ -2601,7 +2231,6 @@ export const zAgendasEventsListQuery = z.object({
     status: z.array(zEventStatus).optional(),
     attendanceMode: z.array(zAttendanceMode).optional(),
     featured: z.boolean().optional(),
-    state: z.array(zListedModerationState).optional(),
     locationUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
     locationExtId: z.object({
         key: z.string(),
@@ -2842,7 +2471,6 @@ export const zAgendasEventsFacetsQuery = z.object({
     status: z.array(zEventStatus).optional(),
     attendanceMode: z.array(zAttendanceMode).optional(),
     featured: z.boolean().optional(),
-    state: z.array(zListedModerationState).optional(),
     locationUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
     locationExtId: z.object({
         key: z.string(),
@@ -2943,15 +2571,6 @@ export const zMeAgendasListQuery = z.object({
  * A page of the caller's agenda memberships.
  */
 export const zMeAgendasListResponse = zMeAgendaList;
-
-export const zMeAgendasGetPath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * The caller's membership of the agenda.
- */
-export const zMeAgendasGetResponse = zMeAgenda;
 
 export const zAgendasUploadsCreateBody = z.object({
     file: z.string()
@@ -3148,74 +2767,6 @@ export const zAgendasLocationsUpdateQuery = z.object({
  * The updated location.
  */
 export const zAgendasLocationsUpdateResponse = zLocation;
-
-export const zAgendasMembersListPath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-export const zAgendasMembersListQuery = z.object({
-    after: z.string().optional(),
-    limit: z.number().int().gte(1).lte(100).optional().default(20),
-    role: z.array(zMemberRole).optional(),
-    status: zMemberStatus.optional()
-});
-
-/**
- * A page of the agenda's members.
- */
-export const zAgendasMembersListResponse = zMemberList;
-
-export const zAgendasMembersInviteBody = zMemberInvite;
-
-export const zAgendasMembersInvitePath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * The member the address already designates.
- */
-export const zAgendasMembersInviteResponse = zMemberWriteResult;
-
-export const zAgendasMembersSchemaPath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * The member form.
- */
-export const zAgendasMembersSchemaResponse = zMemberFormSchema;
-
-export const zAgendasMembersDeletePath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * The member was removed.
- */
-export const zAgendasMembersDeleteResponse = zMemberDeletionResult;
-
-export const zAgendasMembersGetPath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * The member.
- */
-export const zAgendasMembersGetResponse = zMember;
-
-export const zAgendasMembersPatchBody = zMemberPatch;
-
-export const zAgendasMembersPatchPath = z.object({
-    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    memberId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-/**
- * The member, changed.
- */
-export const zAgendasMembersPatchResponse = zMemberWriteResult;
 
 export const zKeysVerifyBody = z.object({
     key: z.string()
