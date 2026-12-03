@@ -2746,6 +2746,83 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    post:
+      operationId: agendas.members.invite
+      tags: [Members]
+      summary: Invite someone by email
+      x-synonyms: [invite, add, new, contributor]
+      x-codeSamples:
+        - lang: TypeScript
+          label: Invite a contributor
+          source: |
+            const { data, error } = await oa.agendas.members.invite({
+              path: { agendaUid: 12345 },
+              body: { email: 'camille.martin@example.org', role: 'contributor' },
+            });
+            if (error) throw error;
+            return data.status; // 'active' or 'invited'
+      description: >
+        Adds the person at `email` to the agenda's members with `role`, and
+        sends them an email from the caller. When a user account carries the
+        address, the member is tied to it (`status: active`); otherwise the
+        email invites the person to sign up, and the member is an invitation
+        (`status: invited`) until they do. Answers `201` with the new member.
+
+
+        An address already among the agenda's members answers `200` with that
+        member and sends no email. An invitation whose address now belongs to
+        a user account is tied to it. The role becomes `role` when `role` is
+        higher, for an invitation or for a member whose account carries the
+        address, and is never lowered.
+
+
+        The agenda's administrators invite any role. Its moderators invite a
+        role below theirs, and moderators when the agenda's settings allow
+        it. Anyone else is refused with `403`.
+      security:
+        - secretKey: []
+        - oauth2:
+            - members:write
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberInvite'
+      responses:
+        '200':
+          description: The address was already among the members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '201':
+          description: The new member.
+          headers:
+            Location:
+              description: Canonical URL of the new member.
+              required: true
+              schema:
+                type: string
+              example: /agendas/12345/members/678
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /agendas/{agendaUid}/members/{memberId}:
     get:
@@ -2786,6 +2863,123 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: agendas.members.patch
+      tags: [Members]
+      summary: Update one of the members
+      x-synonyms: [edit, change, role, promote, demote, moderator, contact]
+      x-codeSamples:
+        - lang: TypeScript
+          label: Make a member a moderator
+          source: |
+            const { data, error } = await oa.agendas.members.patch({
+              path: { agendaUid: 12345, memberId: 678 },
+              body: { role: 'moderator' },
+            });
+            if (error) throw error;
+            return data;
+      description: >
+        Changes the role or the contact fields of a member, or of an
+        invitation. The fields the body leaves out keep their value, and a
+        contact field sent as `null` is emptied. Changing the `email` of an
+        invitation sends it again, to the new address.
+
+
+        The agenda's administrators change any member, role included. Its
+        moderators change the contact fields of a member whose role is not
+        above theirs, and of an invitation they may send. Every member changes
+        their own contact fields. Only administrators change a role. Anyone
+        else is refused with `403`.
+
+
+        Demoting the agenda's last administrator is refused with `409`.
+      security:
+        - secretKey: []
+        - oauth2:
+            - members:write
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberPatch'
+      responses:
+        '200':
+          description: The member, changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: agendas.members.delete
+      tags: [Members]
+      summary: Remove one of the members
+      x-synonyms: [delete, revoke, withdraw, leave]
+      x-codeSamples:
+        - lang: TypeScript
+          label: Remove a member
+          source: |
+            const { data, error } = await oa.agendas.members.delete({
+              path: { agendaUid: 12345, memberId: 678 },
+            });
+            if (error) throw error;
+            return data.deleted; // true
+      description: >
+        Removes a member from the agenda, or withdraws an invitation. The
+        member's answers to the agenda's member form go with them; the events
+        they contributed stay.
+
+
+        The agenda's administrators remove any member. Its moderators remove a
+        member whose role is below theirs, and withdraw an invitation they may
+        send. Every member leaves the agenda by removing themselves. Anyone
+        else is refused with `403`.
+
+
+        Removing the agenda's last administrator is refused with `409`.
+      security:
+        - secretKey: []
+        - oauth2:
+            - members:write
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: The member was removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberDeletionResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /keys/verify:
     post:
@@ -4190,6 +4384,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    Conflict:
+      description: >-
+        The request contradicts the resource's current state, and nothing was
+        changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     UnprocessableEntity:
       description: >-
         The request was well-formed but its field values failed validation
@@ -4249,6 +4451,8 @@ components:
                   agenda_not_granted,
                   forbidden,
                   not_found,
+                  conflict,
+                  last_administrator,
                   too_many_requests,
                   service_unavailable,
                 ]
@@ -4261,6 +4465,10 @@ components:
                   403 - the API key is limited to a list of agendas, and this
                   operation reaches outside it
                 forbidden: 403 - any other refusal of an authenticated caller
+                conflict: >-
+                  409 - the request contradicts the resource's current state
+                last_administrator: >-
+                  409 - the agenda would be left without an administrator
                 too_many_requests: >-
                   429 - the account writes faster than its limit allows
             message:
@@ -5648,6 +5856,55 @@ components:
             $ref: '#/components/schemas/Member'
         pagination:
           $ref: '#/components/schemas/Pagination'
+
+    MemberInvite:
+      type: object
+      description: The person to invite, by address, and the role they get.
+      additionalProperties: false
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/MemberRole'
+
+    MemberPatch:
+      type: object
+      description: >
+        The fields to change. A field left out keeps its value, and a field
+        sent as `null` is emptied, but for `email`, which an invitation is
+        sent to.
+      additionalProperties: false
+      properties:
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        name:
+          type: [string, 'null']
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, 'null']
+        organization:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+
+    MemberDeletionResult:
+      type: object
+      description: >
+        Confirmation returned by a removal: the `id` of the removed member and
+        a `deleted: true` marker.
+      additionalProperties: false
+      required: [id, deleted]
+      properties:
+        id:
+          type: integer
+          format: int64
+        deleted:
+          type: boolean
+          enum: [true]
 
     MeAgendaList:
       type: object
