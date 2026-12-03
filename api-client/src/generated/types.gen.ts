@@ -2702,11 +2702,6 @@ export type EventListWritable = {
 export type AgendaUid = number;
 
 /**
- * Numeric uid of an agenda you are a member of.
- */
-export type MeAgendaUid = number;
-
-/**
  * Numeric uid of the event.
  */
 export type EventUid = number;
@@ -4617,7 +4612,8 @@ export type MeAgendasGetData = {
     body?: never;
     path: {
         /**
-         * Numeric uid of an agenda you are a member of.
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
          */
         agendaUid: number;
     };
