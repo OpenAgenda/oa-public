@@ -314,6 +314,7 @@ describe('searchOperations', () => {
     ['show me the events of my agenda', 'agendas.events.list'],
     ['which agendas am i a member of', 'me.agendas.list'],
     ['find my agenda', 'me.agendas.list'],
+    ['what is my role on this agenda', 'me.agendas.get'],
     ['find an agenda', 'agendas.list'],
     ['add a new event', 'agendas.events.create'],
     ['remove an event', 'agendas.events.delete'],
