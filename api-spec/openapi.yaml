@@ -2776,12 +2776,9 @@ paths:
         (`status: invited`) until they do. Answers `201` with the new member.
 
 
-        An address already among the agenda's members answers `200` with that
-        member and sends no email. An address a user account carries
-        designates that account's member, and an invitation whose address now
-        belongs to a user account is tied to it. The role becomes `role` when
-        `role` is higher, for an invitation or for a member whose account
-        carries the address, and is never lowered.
+        An address the account of a member, or an invitation, already carries
+        answers `200` with that member and sends no email. Its role becomes
+        `role` when that is higher, and is never lowered.
 
 
         The agenda's administrators invite any role. Its moderators invite a
@@ -2801,7 +2798,7 @@ paths:
               $ref: '#/components/schemas/MemberInvite'
       responses:
         '200':
-          description: The address was already among the members.
+          description: The member the address already designates.
           content:
             application/json:
               schema:
@@ -2888,10 +2885,9 @@ paths:
             return data;
       description: >
         Changes the role or the contact fields of a member, or of an
-        invitation. The fields the body leaves out keep their value, and a
-        contact field sent as `null` is emptied, unless the agenda requires
-        it, which is refused with `422`. Changing the `email` of an invitation
-        sends it again, to the new address.
+        invitation. A contact field the agenda requires refuses `null` with
+        `422`. Changing the `email` of an invitation sends it again, to the
+        new address.
 
 
         The agenda's administrators change any member, role included. Its
@@ -5881,9 +5877,8 @@ components:
     MemberPatch:
       type: object
       description: >
-        The fields to change. A field left out keeps its value, and a field
-        sent as `null` is emptied, but for `email`, which an invitation is
-        sent to.
+        The fields to change: a field left out keeps its value, and a field
+        sent as `null` is emptied.
       additionalProperties: false
       properties:
         role:
