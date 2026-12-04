@@ -821,6 +821,39 @@ export type NetworkList = {
     pagination: Pagination;
 };
 
+export type MemberStatus = 'active' | 'invited';
+
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ *
+ */
+export type Member = {
+    readonly id: number;
+    /**
+     * The member's user account, `null` for an invitation.
+     */
+    userUid: number | null;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * Events the member contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+export type MemberList = {
+    data: Array<Member>;
+    pagination: Pagination;
+};
+
 export type MeAgendaList = {
     /**
      * `MeAgendaItem` items by default, or `MeAgendaItemDetailed` items when `detailed=true`.
@@ -2593,6 +2626,34 @@ export type MeAgendaItemDetailedWritable = {
     locationSet: AgendaLocationSetRef;
 };
 
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ *
+ */
+export type MemberWritable = {
+    /**
+     * The member's user account, `null` for an invitation.
+     */
+    userUid: number | null;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * Events the member contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+};
+
+export type MemberListWritable = {
+    data: Array<MemberWritable>;
+    pagination: Pagination;
+};
+
 export type MeAgendaListWritable = {
     /**
      * `MeAgendaItem` items by default, or `MeAgendaItemDetailed` items when `detailed=true`.
@@ -2783,6 +2844,22 @@ export type AgendaFilterSlug = Array<string>;
  *
  */
 export type MeAgendaFilterSlug = Array<string>;
+
+/**
+ * The member's `id`.
+ */
+export type MemberId = number;
+
+/**
+ * Restrict to the members holding one of these roles. Repeat the parameter for multiple values.
+ *
+ */
+export type MemberFilterRole = Array<MemberRole>;
+
+/**
+ * Restrict to the members with this status.
+ */
+export type MemberFilterStatus = MemberStatus;
 
 /**
  * Restrict to the memberships holding one of these roles. Repeat the parameter for multiple values.
@@ -5511,6 +5588,113 @@ export type AgendasLocationsUpdateResponses = {
 };
 
 export type AgendasLocationsUpdateResponse = AgendasLocationsUpdateResponses[keyof AgendasLocationsUpdateResponses];
+
+export type AgendasMembersListData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: {
+        /**
+         * Opaque pagination cursor returned in `pagination.after` of the previous page. Omit it to fetch the first page.
+         *
+         */
+        after?: string;
+        /**
+         * Maximum number of items to return per page. An out-of-range or non-integer value is rejected with `400`, never clamped; use the `after` cursor to page further.
+         *
+         */
+        limit?: number;
+        /**
+         * Restrict to the members holding one of these roles. Repeat the parameter for multiple values.
+         *
+         */
+        role?: Array<MemberRole>;
+        /**
+         * Restrict to the members with this status.
+         */
+        status?: MemberStatus;
+    };
+    url: '/agendas/{agendaUid}/members';
+};
+
+export type AgendasMembersListErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type AgendasMembersListError = AgendasMembersListErrors[keyof AgendasMembersListErrors];
+
+export type AgendasMembersListResponses = {
+    /**
+     * A page of the agenda's members.
+     */
+    200: MemberList;
+};
+
+export type AgendasMembersListResponse = AgendasMembersListResponses[keyof AgendasMembersListResponses];
+
+export type AgendasMembersGetData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+        /**
+         * The member's `id`.
+         */
+        memberId: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/{memberId}';
+};
+
+export type AgendasMembersGetErrors = {
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type AgendasMembersGetError = AgendasMembersGetErrors[keyof AgendasMembersGetErrors];
+
+export type AgendasMembersGetResponses = {
+    /**
+     * The member.
+     */
+    200: Member;
+};
+
+export type AgendasMembersGetResponse = AgendasMembersGetResponses[keyof AgendasMembersGetResponses];
 
 export type KeysVerifyData = {
     body: {

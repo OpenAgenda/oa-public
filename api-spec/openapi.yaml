@@ -94,6 +94,10 @@ tags:
     description: >
       Where events happen. Each agenda has its own pool of locations —
       or shares one with other agendas through a location set.
+  - name: Members
+    description: >
+      The people an agenda counts as members, with their role and the contact
+      details they gave the agenda, and the invitations waiting for an account.
   - name: Geocoding
     description: >
       The place an address designates, or the place at a point, as a location
@@ -118,13 +122,13 @@ tags:
       API validates the file's real type and size before storing it.
 
 # Groups the resource tags under a "Resources" heading in the Scalar sidebar.
-# Forward-compatible with the upcoming members surface (see scopes).
 x-tagGroups:
   - name: Resources
     tags:
       - Agendas
       - Events
       - Locations
+      - Members
       - Networks
       - Geocoding
       - Me
@@ -2684,6 +2688,112 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /agendas/{agendaUid}/members:
+    get:
+      operationId: agendas.members.list
+      tags: [Members]
+      summary: List an agenda's members
+      x-synonyms:
+        [members, contributors, moderators, administrators, team, invitations]
+      x-codeSamples:
+        - lang: TypeScript
+          label: How many contributors does this agenda have?
+          source: |
+            const { data, error } = await oa.agendas.members.list({
+              path: { agendaUid: 12345 },
+              query: { role: ['contributor'], limit: 1 },
+            });
+            if (error) throw error;
+            return data.pagination.total;
+        - lang: TypeScript
+          label: Who contributes the most events?
+          source: |
+            const members = [];
+            let after;
+            do {
+              const { data, error } = await oa.agendas.members.list({
+                path: { agendaUid: 12345 },
+                query: { limit: 100, after },
+              });
+              if (error) throw error;
+              members.push(...data.data);
+              after = data.pagination.after;
+            } while (after);
+            return members
+              .sort((a, b) => b.eventCount - a.eventCount)
+              .slice(0, 10)
+              .map(({ name, role, eventCount }) => ({ name, role, eventCount }));
+      description: >
+        Returns a cursor-paginated list of the agenda's members, invitations
+        included, in the order they were added. Only the agenda's
+        administrators and moderators read its members, through a secret key
+        or an OAuth token.
+      security:
+        - secretKey: []
+        - oauth2:
+            - members:read
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+        - $ref: '#/components/parameters/AfterCursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/MemberFilterRole'
+        - $ref: '#/components/parameters/MemberFilterStatus'
+      responses:
+        '200':
+          description: A page of the agenda's members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /agendas/{agendaUid}/members/{memberId}:
+    get:
+      operationId: agendas.members.get
+      tags: [Members]
+      summary: Get one of an agenda's members
+      x-synonyms: [contact]
+      x-codeSamples:
+        - lang: TypeScript
+          label: Fetch one member
+          source: |
+            const { data, error } = await oa.agendas.members.get({
+              path: { agendaUid: 12345, memberId: 678 },
+            });
+            if (error) throw error;
+            return data;
+      description: >
+        Returns one member of the agenda, or one invitation, by its `id`. Only
+        the agenda's administrators and moderators read its members, through a
+        secret key or an OAuth token.
+      security:
+        - secretKey: []
+        - oauth2:
+            - members:read
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: The member.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /keys/verify:
     post:
       operationId: keys.verify
@@ -3121,6 +3231,33 @@ components:
         type: array
         items:
           type: string
+
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      description: The member's `id`.
+      schema:
+        type: integer
+        format: int64
+    MemberFilterRole:
+      name: role
+      in: query
+      required: false
+      description: >
+        Restrict to the members holding one of these roles. Repeat the
+        parameter for multiple values.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/MemberRole'
+    MemberFilterStatus:
+      name: status
+      in: query
+      required: false
+      description: Restrict to the members with this status.
+      schema:
+        $ref: '#/components/schemas/MemberStatus'
 
     MeAgendaFilterRole:
       name: role
@@ -5427,6 +5564,95 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Network'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    MemberStatus:
+      type: string
+      enum: [active, invited]
+      x-enum-descriptions:
+        active: Tied to a user account
+        invited: An invitation not yet tied to a user account
+
+    Member:
+      type: object
+      description: >
+        A member of an agenda, or an invitation waiting for its account. The
+        contact fields hold what the member gave the agenda, which can differ
+        from their account.
+      additionalProperties: false
+      example:
+        id: 678
+        userUid: 87654321
+        role: contributor
+        status: active
+        name: Camille Martin
+        email: camille.martin@example.org
+        phone: '+33 6 12 34 56 78'
+        organization: Théâtre du Port
+        position: Chargée de communication
+        eventCount: 42
+        createdAt: '2024-03-12T09:30:00.000Z'
+        updatedAt: '2025-01-08T16:02:11.000Z'
+      required:
+        - id
+        - userUid
+        - role
+        - status
+        - name
+        - email
+        - phone
+        - organization
+        - position
+        - eventCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        userUid:
+          type: [integer, 'null']
+          format: int64
+          description: The member's user account, `null` for an invitation.
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        status:
+          $ref: '#/components/schemas/MemberStatus'
+        name:
+          type: [string, 'null']
+        email:
+          type: [string, 'null']
+        phone:
+          type: [string, 'null']
+        organization:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+        eventCount:
+          type: integer
+          description: >
+            Events the member contributed to the agenda, archived ones
+            included.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    MemberList:
+      type: object
+      required: [data, pagination]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
         pagination:
           $ref: '#/components/schemas/Pagination'
 
