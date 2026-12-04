@@ -239,6 +239,9 @@ const TWINS = [
     written: 'TimingAvailabilityInput',
     readOnly: [],
   },
+  // [Lot D5] `source` says where a served entry comes from; a write never
+  // carries it.
+  { read: 'Registration', written: 'RegistrationInput', readOnly: ['source'] },
 ];
 const twinRef = (name) => `#/components/schemas/${name}`;
 const READ_OF = new Map(
