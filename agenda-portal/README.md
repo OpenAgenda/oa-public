@@ -180,6 +180,18 @@ Display data as JSON directly on the page. Useful to keep an eye on available da
 <pre>{{json event.location null 2}}</pre>
 ```
 
+#### scriptJson
+
+Write data as JSON into an inline `<script>`, for a script of your own. Unlike `json`, every `<` is escaped (as `\u003c`, which reads back as the same value), so a title or a location name holding `</script>` cannot end the element. Its output needs no triple braces.
+
+```
+<script>var eventLocation = {{scriptJson event.location}};</script>
+```
+
+Do not use `json` for this: double braces turn its quotes into `&quot;`, and triple braces leave `</script>` free to end the element.
+
+`scriptJson` is for the content of a `<script>` only: in an HTML attribute (`data-…="{{scriptJson …}}"`), its quotes would end the attribute. Use `json` there, with double braces.
+
 ### Customizing data
 
 A function can be passed to the main portal configuration in your `server.js` file under the `eventHook` key together with all the options of your portal instance. This function is evaluated on every event before it is passed on to event templates, list or full page. To illustrate:
