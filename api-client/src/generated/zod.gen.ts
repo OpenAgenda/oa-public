@@ -355,6 +355,13 @@ export const zEventFormSchema = z.object({
     fields: z.array(zFormSchemaField)
 });
 
+/**
+ * The member form of an agenda, as the caller reads it.
+ */
+export const zMemberFormSchema = z.object({
+    fields: z.array(zFormSchemaField)
+});
+
 export const zMemberRole = z.enum([
     'administrator',
     'moderator',
@@ -406,6 +413,7 @@ export const zMember = z.object({
     phone: z.string().nullable(),
     organization: z.string().nullable(),
     position: z.string().nullable(),
+    additionalFields: z.record(z.unknown()).nullable(),
     eventCount: z.number().int(),
     createdAt: z.string().datetime({ offset: true }).readonly(),
     updatedAt: z.string().datetime({ offset: true }).readonly()
@@ -434,7 +442,8 @@ export const zMemberPatch = z.object({
     email: z.string().email().optional(),
     phone: z.string().nullish(),
     organization: z.string().max(255).nullish(),
-    position: z.string().nullish()
+    position: z.string().nullish(),
+    additionalFields: z.record(z.unknown()).optional()
 });
 
 /**
@@ -1645,6 +1654,7 @@ export const zMemberWritable = z.object({
     phone: z.string().nullable(),
     organization: z.string().nullable(),
     position: z.string().nullable(),
+    additionalFields: z.record(z.unknown()).nullable(),
     eventCount: z.number().int()
 });
 
@@ -2883,6 +2893,15 @@ export const zAgendasMembersInvitePath = z.object({
  * The member the address already designates.
  */
 export const zAgendasMembersInviteResponse = zMember;
+
+export const zAgendasMembersSchemaPath = z.object({
+    agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * The member form.
+ */
+export const zAgendasMembersSchemaResponse = zMemberFormSchema;
 
 export const zAgendasMembersDeletePath = z.object({
     agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
