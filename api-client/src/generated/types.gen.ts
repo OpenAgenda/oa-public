@@ -1667,6 +1667,7 @@ export type EventSummary = {
      *
      */
     readonly nextTiming: Timing | null;
+    readonly state: ModerationState;
     additionalFields: AdditionalFields;
 };
 
@@ -2103,7 +2104,7 @@ export type EventFilters = {
     attendanceMode?: Array<1 | 2 | 3>;
     featured?: boolean;
     /**
-     * Moderation states to count. A state other than `2` takes a moderator or administrator role on the agenda, or the agenda's own key; any other caller gets `403`.
+     * Moderation states to count. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
      *
      */
     state?: Array<ListedModerationState>;
@@ -3077,7 +3078,7 @@ export type FilterAttendanceMode = Array<AttendanceMode>;
 export type FilterFeatured = boolean;
 
 /**
- * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda, or the agenda's own key; any other caller gets `403`.
+ * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
  *
  */
 export type FilterState = Array<ListedModerationState>;
@@ -3485,7 +3486,7 @@ export type AgendasEventsListData = {
          */
         featured?: boolean;
         /**
-         * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda, or the agenda's own key; any other caller gets `403`.
+         * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
          *
          */
         state?: Array<ListedModerationState>;
@@ -4324,7 +4325,7 @@ export type AgendasEventsFacetsData = {
          */
         featured?: boolean;
         /**
-         * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda, or the agenda's own key; any other caller gets `403`.
+         * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
          *
          */
         state?: Array<ListedModerationState>;

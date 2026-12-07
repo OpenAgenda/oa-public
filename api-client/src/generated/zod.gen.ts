@@ -912,6 +912,7 @@ export const zEventSummary = z.object({
     firstTiming: zTiming.nullable(),
     lastTiming: zTiming.nullable(),
     nextTiming: zTiming.nullable(),
+    state: zModerationState.readonly(),
     additionalFields: zAdditionalFields
 });
 
@@ -2089,7 +2090,7 @@ export const zFilterAttendanceMode = z.array(zAttendanceMode);
 export const zFilterFeatured = z.boolean();
 
 /**
- * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda, or the agenda's own key; any other caller gets `403`.
+ * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
  *
  */
 export const zFilterState = z.array(zListedModerationState);
