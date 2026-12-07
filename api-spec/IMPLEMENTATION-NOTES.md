@@ -273,11 +273,11 @@ forcer ces champs à `[]`/`{}`/`null` en liste **mentirait**. D'où **deux sché
 
 - `EventSummary` (liste, base include) : `uid, slug, title, description, status, dateRange, featured,
 image, imageCredits, keywords, originAgenda, location, timezone, attendanceMode,
-onlineAccessLink, first/last/nextTiming` + `custom`. Le tableau `timings` complet est **detailed-only**
+onlineAccessLink, first/last/nextTiming, state` + `custom`. Le tableau `timings` complet est **detailed-only**
   (event-search le retire de la projection légère ; la liste parle dates via `first/last/nextTiming`,
   interprétés dans `timezone`) — le forcer à `[]` en liste mentirait, justement.
 - `Event` (get, base + detailed) : EventSummary + `timings, longDescription, conditions, registration,
-createdAt, updatedAt, accessibility, age, state, links, extIds, sourceAgendas`.
+createdAt, updatedAt, accessibility, age, links, extIds, sourceAgendas`.
 
 `EventList.data` → `EventSummary[]` ; get → `Event`. Les deux en `additionalProperties: false`,
 tous leurs champs en `required` (le mapper garantit la présence). Pas d'`allOf` (casserait
@@ -342,7 +342,7 @@ et `derelativize` (dates « today »).
    (escalade de visibilité ou concept Tier 2/3 réseau). `state` est exposé comme filtre de
    modération (liste et facettes) : le translator ne le lit que si la route le demande
    (`allowState` ; sinon il est ignoré comme toute clé inconnue), et la route refuse (`403 forbidden`) tout état autre que `2` à qui
-   n'est ni modérateur, ni administrateur, ni la clé de l'agenda. Le cœur, lui, retirerait le
+   n'est ni modérateur ni administrateur, la clé de l'agenda comprise (elle lit en lecteur). Le cœur, lui, retirerait le
    filtre en silence (`filterAuthorizedSearchFields`) et répondrait les publiés comme s'ils
    étaient ceux demandés. `-2` (supprimé) reste hors de l'enum.
 
@@ -414,9 +414,10 @@ validation stricte par champ + agrégation d'erreurs.
 
 `90_apiV3_events.test.js` étendu (ES réel, agenda 2 = events publiés 2/7/8). Assertions déterministes
 ou dérivées du baseline : 400 sur enum/sort invalide (+ `error.details.errors`), params inconnus
-ignorés, **filtre `state`** (administrateur, modérateur et clé d'agenda lisent l'event 1 à
-contrôler ; contributeur, non-membre et clé publique → `403` ; `-2` → `400` ; facettes GET et
-POST ; pagination en renvoyant le filtre), `status` exact, `featured` partitionne sans recouvrement, `relative=upcoming/passed`,
+ignorés, **filtre `state`** (administrateur et modérateur lisent l'event 1 à contrôler, et
+chaque événement du résumé porte son `state` ; contributeur, lecteur, non-membre, clé publique,
+clé d'agenda et clé d'un autre agenda → `403`, demande mixte `2` et `0` comprise ; `-2` → `400` ;
+facettes GET et POST, clé publique refusée sur les deux ; pagination en renvoyant le filtre), `status` exact, `featured` partitionne sans recouvrement, `relative=upcoming/passed`,
 `timings[gte]` futur → vide, `updatedAt` partitionne (2024 sépare event 2 de 7/8), `bbox`/`near+radius`
 ne gardent que les events Paris (location 1), `near` sans `radius` → 400, et **pagination + filtre**
 (cursor porte la position, le filtre est renvoyé page 2).
@@ -471,7 +472,7 @@ surcouche TS manuelle), (3) explose les clés de cache. À rouvrir sur **demande
 dans un mode de contrat « partiel » assumé.
 
 **Tests** (`90_apiV3_events`) : `detailed=true` valide chaque item contre `Event` (+ présence
-`state`/`createdAt`/`updatedAt`) ; `detailed=false` contre `EventSummary` (absence `state`) ;
+`state`/`createdAt`/`updatedAt`) ; `detailed=false` contre `EventSummary` (présence de `state`, absence de `createdAt`) ;
 `detailed=yes` → 400 + `details.errors[0].field === 'detailed'`. Suite api-v3 : 102 verts.
 
 ### Tranche 6 — facettes / agrégations (endpoint dédié)

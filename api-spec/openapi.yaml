@@ -3812,8 +3812,8 @@ components:
       required: false
       description: >
         Restrict to these moderation states. A state other than `2` takes a
-        moderator or administrator role on the agenda, or the agenda's own
-        key; any other caller gets `403`.
+        moderator or administrator role on the agenda; any other caller gets
+        `403`.
       schema:
         type: array
         items:
@@ -7177,6 +7177,7 @@ components:
         - firstTiming
         - lastTiming
         - nextTiming
+        - state
         - additionalFields
       example:
         uid: 9876543
@@ -7262,6 +7263,7 @@ components:
             begin: '2025-06-20T18:00:00+02:00',
             end: '2025-06-20T22:00:00+02:00',
           }
+        state: 2
         additionalFields: {}
       properties:
         uid:
@@ -7355,6 +7357,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Timing'
             - type: 'null'
+        state:
+          allOf:
+            - $ref: '#/components/schemas/ModerationState'
+          readOnly: true
         additionalFields:
           $ref: '#/components/schemas/AdditionalFields'
 
@@ -7388,6 +7394,7 @@ components:
         - firstTiming
         - lastTiming
         - nextTiming
+        - state
         - additionalFields
         # detailed-only fields
         - longDescription
@@ -7397,7 +7404,6 @@ components:
         - updatedAt
         - accessibility
         - age
-        - state
         - links
         - extIds
         - sourceAgendas
@@ -8374,8 +8380,8 @@ components:
           type: array
           description: >
             Moderation states to count. A state other than `2` takes a
-            moderator or administrator role on the agenda, or the agenda's own
-            key; any other caller gets `403`.
+            moderator or administrator role on the agenda; any other caller
+            gets `403`.
           items:
             $ref: '#/components/schemas/ListedModerationState'
         locationUid:
