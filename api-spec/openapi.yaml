@@ -6130,6 +6130,37 @@ components:
             would be the provenance of a closure the row does not serve. What
             was stored is kept in the column, it is what decides a later
             reopening, and a read that does serve `salesClosed` shows it again.
+        bookingUrl:
+          type: string
+          readOnly: true
+          description: >
+            Where this provider sells THIS date: the booking page of the
+            (occurrence, provider) pair, when the source gave one for the date.
+            Absent otherwise, and then the provider's event-level page in
+            `offersAggregate.links` is where it sells the date. Absent on every
+            row of a cancelled event, like `links`: a sale that no longer exists
+            has no page.
+
+            An absolute `http(s)` URL, served as the source wrote it: it is not
+            re-encoded, so it may carry characters a strict URI parser refuses
+            (an accented path, say). Hence no `format: uri` here.
+
+            ADDED BY THE READ, NEVER WRITTEN ON A ROW: `TimingAvailabilityInput`
+            does not declare it. What a write does with a row that carries it
+            depends on whether the write reads that row:
+
+            - a row only CARRIED back - on an occurrence sent with its `id`, for
+              a provider not named in `availabilityAuthority` - is not read,
+              and the key goes back unnoticed;
+
+            - a row the write READS - a provider named in
+              `availabilityAuthority`, an occurrence sent without its `id`,
+              every row of a create - is checked, and the key is refused
+              (`422` `offers.invalid` on the key): remove it from those rows.
+
+            An occurrence sent with its `id` keeps its page. A new one has
+            none, a copy of an event included: this API does not write the
+            per-date page.
 
     TimingAvailabilityInput:
       type: object
@@ -6407,34 +6438,23 @@ components:
             a per-date detail panel, say — could attach no URL to any line.
             This is that attribution, and nothing more.
 
-            EVENT-LEVEL, and that is a property of THIS field — not a limit
-            of what OpenAgenda can hold, which is what an earlier wording of
-            this paragraph claimed. A per-(date, provider) booking URL is part
-            of the model and a connector can write one, through the **v2**
-            event API. This API neither returns nor accepts it: the value is
-            internal, so `Timing` does not serve it, and `TimingInput` is
-            `additionalProperties: false` here, so a body carrying one is
-            refused. WHICH refusal depends on the agenda:
-            ticketing is gated per agenda and that gate speaks first, so an
-            agenda without it answers `422` `offers.disabled` for the whole
-            write, and only one that has it reaches the strict schema check and
-            its `422` `schema.unknown`. Same split as the availability
-            endpoint, for which this document likewise declares no path.
+            EVENT-LEVEL: one entry per source, where that source sells the
+            event. Where a source sells ONE DATE is served on the inventory row
+            of that date, as `timings[].availability[].bookingUrl`, when the
+            source gave a page for the date; a row without it falls back on
+            the entry here for the same provider.
 
-            An availability row does not carry one HERE either, and that is
-            now a limit of THIS API rather than of the model: the **v2** read
-            joins the override onto the row of the same (occurrence, provider)
-            pair and serves it as `bookingUrl`. This API strips it instead of
-            serving it undeclared, because `TimingAvailability` is
-            `additionalProperties: false` and a consumer validating against
-            this document would reject the row.
-
-            The read and write shapes of an occurrence are now separate
-            (`Timing` / `TimingInput`, `TimingAvailability` /
-            `TimingAvailabilityInput`), which is what declaring it on the
-            served row needed; until it is declared, read `links` as "where
-            this source sells this event", never "where this source sells this
-            date".
+            That per-date page is read-only in this API: a connector writes it
+            through the **v2** event API, as an override of the occurrence
+            (`timings[].offers`). `TimingInput` is `additionalProperties: false`
+            and does not declare that override, so a body carrying one is
+            refused. WHICH refusal depends on the agenda: ticketing is gated
+            per agenda and that gate speaks first, so an agenda without it
+            answers `422` `offers.disabled` for the whole write, and only one
+            that has it reaches the strict check and its `422`. Same split as
+            the availability endpoint, for which this document likewise
+            declares no path. For what a write does with a row that carries
+            the served `bookingUrl`, see `TimingAvailability`.
           items:
             $ref: '#/components/schemas/OffersLink'
 
