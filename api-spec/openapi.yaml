@@ -3140,8 +3140,9 @@ components:
         writes answers `403` (`read_only_credential`) and one that needs an
         identity answers `401` - or `403` (`insufficient_scope`) when the key
         carries its own scopes and they exclude the operation. A per-agenda key
-        reads the same way, and reads its own agenda as its administrators do,
-        private or not.
+        reads the same way, and reads its own agenda, private or not, as a
+        member with the reader role does: its published events only, an
+        unpublished one answers `403`.
     uploadTicketAuth:
       type: apiKey
       in: header
