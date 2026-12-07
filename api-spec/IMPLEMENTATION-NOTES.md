@@ -273,11 +273,11 @@ forcer ces champs à `[]`/`{}`/`null` en liste **mentirait**. D'où **deux sché
 
 - `EventSummary` (liste, base include) : `uid, slug, title, description, status, dateRange, featured,
 image, imageCredits, keywords, originAgenda, location, timezone, attendanceMode,
-onlineAccessLink, first/last/nextTiming, state` + `custom`. Le tableau `timings` complet est **detailed-only**
+onlineAccessLink, first/last/nextTiming` + `custom`. Le tableau `timings` complet est **detailed-only**
   (event-search le retire de la projection légère ; la liste parle dates via `first/last/nextTiming`,
   interprétés dans `timezone`) — le forcer à `[]` en liste mentirait, justement.
 - `Event` (get, base + detailed) : EventSummary + `timings, longDescription, conditions, registration,
-createdAt, updatedAt, accessibility, age, links, extIds, sourceAgendas`.
+createdAt, updatedAt, accessibility, age, state, links, extIds, sourceAgendas`.
 
 `EventList.data` → `EventSummary[]` ; get → `Event`. Les deux en `additionalProperties: false`,
 tous leurs champs en `required` (le mapper garantit la présence). Pas d'`allOf` (casserait
@@ -335,16 +335,10 @@ et `derelativize` (dates « today »).
    tableau `{code,message,field}` → `search.js` l'emballe en `BadRequest({ info: { errors } })`, donc
    `errorHandler` peut mapper `err.info.errors` → `error.errors`.)
 2. **Verrou de visibilité** : `state` défaut = `2` (publié), `valid`/`removed`/`draft` gardent la
-   modération. Le chemin liste v3 passe `removed: false` ; sans `state`, ou pour un appelant
-   sous modérateur, publié-only tient.
-   `valid`, `removed`, `addMethod`, `memberUid`, `ownerUid`, `ownerOrMemberUid`,
+   modération. Le chemin liste v3 passe déjà `removed: false` et aucun `state` → publié-only tient.
+   `state`, `valid`, `removed`, `addMethod`, `memberUid`, `ownerUid`, `ownerOrMemberUid`,
    `referencing/notReferencingAgendaUid`, `mlt`/`boost`, `set` **ne sont PAS exposés en public**
-   (escalade de visibilité ou concept Tier 2/3 réseau). `state` est exposé comme filtre de
-   modération (liste et facettes) : le translator ne le lit que si la route le demande
-   (`allowState` ; sinon il est ignoré comme toute clé inconnue), et la route refuse (`403 forbidden`) tout état autre que `2` à qui
-   n'est ni modérateur ni administrateur, la clé de l'agenda comprise (elle lit en lecteur). Le cœur, lui, retirerait le
-   filtre en silence (`filterAuthorizedSearchFields`) et répondrait les publiés comme s'ils
-   étaient ceux demandés. `-2` (supprimé) reste hors de l'enum.
+   (escalade de visibilité ou concept Tier 2/3 réseau).
 
 **Décisions (tranchées avec l'utilisateur) :**
 
@@ -392,9 +386,8 @@ Couvert : test unitaire DSL + test d'intégration ES (`02_map_filters_and_aggreg
 `api-v3/lib/buildEventSearchQuery.js` : pur `reqQuery → core query`. Parse/type-check chaque
 filtre documenté et **agrège toutes les erreurs** en un seul `BadRequest({ info: { errors } })`
 → 400 + `error.details.errors`. **N'émet QUE les params reconnus** : les clés non documentées
-(dont `valid`/`removed`/`memberUid`/… et la pagination `after`/`limit`) sont ignorées,
+(dont `state`/`valid`/`removed`/`memberUid`/… et la pagination `after`/`limit`) sont ignorées,
 jamais transmises → le verrou de visibilité ne peut pas être contourné par la query string.
-`state` n'est lu qu'avec l'option `allowState` ; sans elle, il est ignoré.
 
 - `req.query` est parsé par `qs` étendu (prod : `app.js` `set('query parser', …)` ; test : défaut
   express identique) → scalaires = strings, params répétés = tableaux, `a[b]` = objets imbriqués.
@@ -407,17 +400,14 @@ jamais transmises → le verrou de visibilité ne peut pas être contourné par 
 - **Params inconnus ignorés** (pas de 400) : forward-compat + la route possède `after`/`limit`.
 
 Tests unitaires (`90_unit_apiV3_buildEventSearchQuery.test.js`) : mappings valides, verrou de
-visibilité (params modération ignorés), `state` (lu avec `allowState`, ignoré sans, `-2` refusé),
-validation stricte par champ + agrégation d'erreurs.
+visibilité (params modération ignorés), validation stricte par champ + agrégation d'erreurs.
 
 #### 4d — tests d'intégration (cibul-node, fait)
 
 `90_apiV3_events.test.js` étendu (ES réel, agenda 2 = events publiés 2/7/8). Assertions déterministes
 ou dérivées du baseline : 400 sur enum/sort invalide (+ `error.details.errors`), params inconnus
-ignorés, **filtre `state`** (administrateur et modérateur lisent l'event 1 à contrôler, et
-chaque événement du résumé porte son `state` ; contributeur, lecteur, non-membre, clé publique,
-clé d'agenda et clé d'un autre agenda → `403`, demande mixte `2` et `0` comprise ; `-2` → `400` ;
-facettes GET et POST, clé publique refusée sur les deux ; pagination en renvoyant le filtre), `status` exact, `featured` partitionne sans recouvrement, `relative=upcoming/passed`,
+ignorés, **`?state=0` n'élargit pas** (event 1 non publié reste absent → verrou vérifié de bout en
+bout), `status` exact, `featured` partitionne sans recouvrement, `relative=upcoming/passed`,
 `timings[gte]` futur → vide, `updatedAt` partitionne (2024 sépare event 2 de 7/8), `bbox`/`near+radius`
 ne gardent que les events Paris (location 1), `near` sans `radius` → 400, et **pagination + filtre**
 (cursor porte la position, le filtre est renvoyé page 2).
@@ -472,7 +462,7 @@ surcouche TS manuelle), (3) explose les clés de cache. À rouvrir sur **demande
 dans un mode de contrat « partiel » assumé.
 
 **Tests** (`90_apiV3_events`) : `detailed=true` valide chaque item contre `Event` (+ présence
-`state`/`createdAt`/`updatedAt`) ; `detailed=false` contre `EventSummary` (présence de `state`, absence de `createdAt`) ;
+`state`/`createdAt`/`updatedAt`) ; `detailed=false` contre `EventSummary` (absence `state`) ;
 `detailed=yes` → 400 + `details.errors[0].field === 'detailed'`. Suite api-v3 : 102 verts.
 
 ### Tranche 6 — facettes / agrégations (endpoint dédié)
@@ -628,8 +618,7 @@ stats numériques (number/integer → `additionalFieldMetrics`). Multi-champ « 
   avant d'agréger : seuls les champs lisibles au niveau du caller sont demandés. La sécurité est
   **structurelle** (le champ restreint n'entre jamais dans l'agrégation), pas un post-filtrage.
 - **Accès** : `loadSearchAccess(core, uid, {userUid, agendaKey})` (réutilisé tel quel) → pk = `null`,
-  **coercé en `'public'`** pour la lecture ; agenda-key = `reader` en v3 (`administrator` en v2,
-  qui le déclare) ; membre = son rôle.
+  **coercé en `'public'`** pour la lecture ; agenda-key = `administrator` ; membre = son rôle.
 - **Mono-champ × N** : une agrégation `{type, field, key:'<facet>:<field>'}` par champ retenu (clés
   distinctes), assemblées en map `{ <field>: … }`. Compteurs : `{label, values:[{value,label,count}]}`
   (value = id d'option ou `true`/`false` ; label d'option fourni par l'agrég, `null` pour les booléens ;

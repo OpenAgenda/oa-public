@@ -12,7 +12,6 @@ export const zError = z.object({
             'unauthorized',
             'read_only_credential',
             'insufficient_scope',
-            'transverse_access_required',
             'agenda_not_granted',
             'forbidden',
             'not_found',
@@ -313,7 +312,6 @@ export const zFormSchemaField = z.object({
     field: z.string().optional(),
     path: z.string().optional(),
     fieldType: z.string().optional(),
-    languages: z.array(z.string()).optional(),
     type: z.string().optional(),
     slug: z.string().optional(),
     label: z.union([
@@ -456,7 +454,8 @@ export const zTimingAvailability = z.object({
     sourceRef: z.string().min(1).max(255).optional(),
     onSaleFrom: z.string().datetime({ offset: true }).optional(),
     onSaleThrough: z.string().datetime({ offset: true }).optional(),
-    closedBySource: z.boolean().optional()
+    closedBySource: z.boolean().optional(),
+    bookingUrl: z.string().readonly().optional()
 });
 
 /**
@@ -725,7 +724,7 @@ export const zExtId = z.object({
 });
 
 /**
- * Agenda-specific additional fields. The available keys and the shape of each value are defined by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`): each value follows its field's `fieldType`, as a text per language (`{ "fr": "Concert" }`) when the field carries `languages`. On a write, a key the schema does not declare, or a translated value sent as a plain text, answers `422`.
+ * Agenda-specific additional fields. The available keys and the shape of each value are defined by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`): each value follows its field's `fieldType`. On a write, a key the schema does not declare answers `422`.
  *
  * A `file`/`image` field is set by reference, like the native image: stage the bytes via `POST /agendas/{uid}/uploads`, then send `{ ref, name? }` here (`name` is the original filename, used for the download; optional), or `null` to clear it. On read the same field returns the stored descriptor `{ originalName, extension, filename }`, where `filename` is the stored object's key; the API does not return its absolute URL.
  *
@@ -869,16 +868,6 @@ export const zModerationState = z.union([
 ]);
 
 /**
- * A moderation state an event list or facet report can include.
- */
-export const zListedModerationState = z.union([
-    z.literal(-1),
-    z.literal(0),
-    z.literal(1),
-    z.literal(2)
-]);
-
-/**
  * Accessibility facility code.
  */
 export const zAccessibilityCode = z.enum([
@@ -914,7 +903,6 @@ export const zEventSummary = z.object({
     firstTiming: zTiming.nullable(),
     lastTiming: zTiming.nullable(),
     nextTiming: zTiming.nullable(),
-    state: zModerationState.readonly(),
     additionalFields: zAdditionalFields
 });
 
@@ -1080,7 +1068,7 @@ export const zEventLocationRef = z.object({
  *
  * Required fields depend on the target agenda: an event needs at least `title`, `description` and `timings`, plus a `location` unless it is online-only, plus whatever the agenda marks required; a missing one answers `422` with the per-field set under `error.errors[]`.
  *
- * A body that replaces an event and leaves `image` out removes the image and its credits. The event's languages are those its translated fields carry: a language the body leaves out is removed. An event's privacy is derived from its agenda.
+ * A body that replaces an event and leaves `image` out removes the image and its credits. An event's privacy is derived from its agenda.
  *
  */
 export const zEventInput = z.object({
@@ -1107,7 +1095,7 @@ export const zEventInput = z.object({
 });
 
 /**
- * Partial update body: every field is optional, and only the provided fields are changed. A translated field changes only the languages it sends; its other languages keep their text. To remove a language, replace the event without it. A patch that adds a language sends it in each field the event requires, `title` and `description` at least.
+ * Partial update body: every field is optional, and only the provided fields are changed.
  *
  */
 export const zEventPatch = z.object({
@@ -1240,7 +1228,6 @@ export const zEventFilters = z.object({
         z.literal(3)
     ])).optional(),
     featured: z.boolean().optional(),
-    state: z.array(zListedModerationState).optional(),
     locationUid: z.array(z.number().int().gte(1).lte(2147483647)).optional(),
     locationExtId: z.object({
         key: z.string().optional(),
@@ -1675,6 +1662,47 @@ export const zMeAgendaListWritable = z.object({
 });
 
 /**
+ * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
+ *
+ * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ *
+ * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
+ *
+ * A full event serves every row `soldOut`, with no exception: a row whose sale has not opened yet, one whose window has elapsed, and one whose provider shut its own channel are all served `soldOut`. The status is set on the whole event while stock is managed per provider, so it decides; for a visitor looking to book, the answer is the same in all three cases. Nothing is overwritten - the column keeps what the provider synced, and the next read of an event no longer full serves it again.
+ *
+ * WHAT TELLS YOU A ROW WAS DICTATED is the event's own `status`, in this same document: a decision taken on the whole event is served on the global field rather than copied onto every row. `onSaleFrom` and `onSaleThrough` are not that mark - they are a fact about the provider's channel, and under a dictating status they no longer explain the value you received. ASK FOR `status` IN YOUR FIELD SELECTION if you need the mark: a selection that leaves it out - `?if[]=uid,timings` - is served the dictated rows with nothing in the response saying so.
+ *
+ */
+export const zTimingAvailabilityWritable = z.object({
+    provider: zTicketingProvider,
+    status: z.enum([
+        'available',
+        'limited',
+        'soldOut',
+        'notYetOnSale',
+        'salesClosed',
+        'unknown'
+    ]),
+    syncedAt: z.string().datetime({ offset: true }),
+    sourceRef: z.string().min(1).max(255).optional(),
+    onSaleFrom: z.string().datetime({ offset: true }).optional(),
+    onSaleThrough: z.string().datetime({ offset: true }).optional(),
+    closedBySource: z.boolean().optional()
+});
+
+/**
+ * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
+ *
+ */
+export const zTimingWritable = z.object({
+    begin: z.string().datetime({ offset: true }),
+    end: z.string().datetime({ offset: true }),
+    id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
+    sourceRef: z.string().min(1).max(255).optional(),
+    availability: z.array(zTimingAvailabilityWritable).max(7).optional()
+});
+
+/**
  * Full agenda representation returned by the single-agenda get.
  *
  */
@@ -1725,7 +1753,7 @@ export const zEventWritable = z.object({
     imageCredits: z.string().max(255).nullable(),
     keywords: zLocalizedStringArray,
     canonicalUrl: z.string().url().nullable(),
-    timings: z.array(zTiming),
+    timings: z.array(zTimingWritable),
     location: zEventLocationWritable.nullable(),
     attendanceMode: zAttendanceMode,
     onlineAccessLink: z.string().url().nullable(),
@@ -2092,12 +2120,6 @@ export const zFilterAttendanceMode = z.array(zAttendanceMode);
 export const zFilterFeatured = z.boolean();
 
 /**
- * Restrict to these moderation states. A state other than `2` takes a moderator or administrator role on the agenda; any other caller gets `403`.
- *
- */
-export const zFilterState = z.array(zListedModerationState);
-
-/**
  * Restrict to events held at these location uids.
  */
 export const zFilterLocationUid = z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647)));
@@ -2291,92 +2313,6 @@ export const zAgendasOverviewPath = z.object({
  */
 export const zAgendasOverviewResponse = zAgendaOverview;
 
-export const zEventsListQuery = z.object({
-    after: z.string().optional(),
-    limit: z.number().int().gte(1).lte(100).optional().default(20),
-    detailed: z.boolean().optional().default(false),
-    fields: z.array(z.string()).optional(),
-    sort: z.enum([
-        'timings.asc',
-        'timingsWithFeatured.asc',
-        'lastTiming.asc',
-        'lastTimingWithFeatured.asc',
-        'updatedAt.asc',
-        'updatedAt.desc',
-        'availabilityUpdatedAt.asc',
-        'availabilityUpdatedAt.desc',
-        'location.name.asc',
-        'location.name.desc',
-        'location.adminLevel4.asc',
-        'location.adminLevel4.desc',
-        'score'
-    ]).optional(),
-    search: z.string().optional(),
-    threshold: z.union([
-        z.literal('off'),
-        z.literal('auto'),
-        z.number().gte(0)
-    ]).optional().default('off'),
-    uid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
-    slug: z.array(z.string()).optional(),
-    extId: z.object({
-        key: z.string(),
-        value: z.string()
-    }).optional(),
-    keyword: z.array(z.string()).optional(),
-    language: z.array(z.string()).optional(),
-    accessibility: z.array(zAccessibilityCode).optional(),
-    status: z.array(zEventStatus).optional(),
-    attendanceMode: z.array(zAttendanceMode).optional(),
-    locationUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
-    locationExtId: z.object({
-        key: z.string(),
-        value: z.string()
-    }).optional(),
-    adminLevel1: z.array(z.string()).optional(),
-    adminLevel2: z.array(z.string()).optional(),
-    adminLevel3: z.array(z.string()).optional(),
-    adminLevel4: z.array(z.string()).optional(),
-    adminLevel5: z.array(z.string()).optional(),
-    adminLevel6: z.array(z.string()).optional(),
-    countryCode: z.array(z.string().regex(/^[A-Za-z]{2}$/)).optional(),
-    bbox: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
-    near: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).optional(),
-    radius: z.number().int().gte(1).optional(),
-    originAgendaUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
-    originAgendaOfficial: z.boolean().optional(),
-    relative: z.array(z.enum([
-        'passed',
-        'upcoming',
-        'current'
-    ])).optional(),
-    timings: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
-    localTime: z.object({
-        gte: z.number().int().gte(0).lte(1440).optional(),
-        lte: z.number().int().gte(0).lte(1440).optional()
-    }).optional(),
-    createdAt: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
-    updatedAt: z.object({
-        gte: z.string().datetime({ offset: true }).optional(),
-        lte: z.string().datetime({ offset: true }).optional()
-    }).optional(),
-    age: z.object({
-        gte: z.number().int().gte(0).lte(2147483647).optional(),
-        lte: z.number().int().gte(0).lte(2147483647).optional()
-    }).optional()
-});
-
-/**
- * A page of events.
- */
-export const zEventsListResponse = zEventList;
-
 export const zAgendasEventsListPath = z.object({
     agendaUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
 });
@@ -2419,7 +2355,6 @@ export const zAgendasEventsListQuery = z.object({
     status: z.array(zEventStatus).optional(),
     attendanceMode: z.array(zAttendanceMode).optional(),
     featured: z.boolean().optional(),
-    state: z.array(zListedModerationState).optional(),
     locationUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
     locationExtId: z.object({
         key: z.string(),
@@ -2660,7 +2595,6 @@ export const zAgendasEventsFacetsQuery = z.object({
     status: z.array(zEventStatus).optional(),
     attendanceMode: z.array(zAttendanceMode).optional(),
     featured: z.boolean().optional(),
-    state: z.array(zListedModerationState).optional(),
     locationUid: z.array(z.coerce.bigint().gte(BigInt(1)).lte(BigInt(2147483647))).optional(),
     locationExtId: z.object({
         key: z.string(),
