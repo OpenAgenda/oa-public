@@ -820,6 +820,57 @@ export type MeAgendaItemDetailed = {
 };
 
 /**
+ * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ *
+ */
+export type MeAgenda = {
+    readonly uid: number;
+    readonly slug: string;
+    title: string | null;
+    description: string | null;
+    image: Image | null;
+    official: boolean;
+    private: boolean;
+    role: MemberRole;
+    createdAt: string | null;
+    network: AgendaNetworkRef;
+    locationSet: AgendaLocationSetRef;
+    member: MeMember;
+};
+
+/**
+ * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
+ *
+ */
+export type MeMember = {
+    /**
+     * The record's id among the agenda's members: the `memberId` that edits it.
+     *
+     */
+    readonly id: number;
+    userUid: number;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * Whether the record passes the agenda's member form as the user fills it in: `false` while a required field has no answer, or a value no longer passes the form. The form requires nothing of an administrator or a moderator.
+     *
+     */
+    valid: boolean;
+    /**
+     * Events the user contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
  * A group of agendas.
  */
 export type Network = {
@@ -2615,6 +2666,48 @@ export type MeAgendaItemDetailedWritable = {
     createdAt: string | null;
     network: AgendaNetworkRef;
     locationSet: AgendaLocationSetRef;
+};
+
+/**
+ * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ *
+ */
+export type MeAgendaWritable = {
+    title: string | null;
+    description: string | null;
+    image: Image | null;
+    official: boolean;
+    private: boolean;
+    role: MemberRole;
+    createdAt: string | null;
+    network: AgendaNetworkRef;
+    locationSet: AgendaLocationSetRef;
+    member: MeMemberWritable;
+};
+
+/**
+ * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
+ *
+ */
+export type MeMemberWritable = {
+    userUid: number;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * Whether the record passes the agenda's member form as the user fills it in: `false` while a required field has no answer, or a value no longer passes the form. The form requires nothing of an administrator or a moderator.
+     *
+     */
+    valid: boolean;
+    /**
+     * Events the user contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
 };
 
 /**
@@ -4704,7 +4797,7 @@ export type MeAgendasGetResponses = {
     /**
      * The caller's membership of the agenda.
      */
-    200: MeAgendaItemDetailed;
+    200: MeAgenda;
 };
 
 export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
