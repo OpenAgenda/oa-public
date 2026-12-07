@@ -6006,26 +6006,28 @@ components:
             row of a cancelled event, like `links`: a sale that no longer exists
             has no page.
 
-            An absolute `http(s)` URL, served as the source wrote it: it is not
-            re-encoded, so it may carry characters a strict URI parser refuses
-            (an accented path, say). Hence no `format: uri` here.
+            An absolute `http(s)` URL, as the source wrote it, trimmed, and
+            with `http://` in front when it was written without a scheme. It is
+            not re-encoded, so it may carry characters a strict URI parser
+            refuses (an accented path, say). Hence no `format: uri` here.
 
             ADDED BY THE READ, NEVER WRITTEN ON A ROW: `TimingAvailabilityInput`
             does not declare it. What a write does with a row that carries it
             depends on whether the write reads that row:
 
-            - a row only CARRIED back - on an occurrence sent with its `id`, for
-              a provider not named in `availabilityAuthority` - is not read,
-              and the key goes back unnoticed;
+            - a row only CARRIED back - on an occurrence sent with an `id` the
+              event has, for a provider not named in `availabilityAuthority` -
+              is not read, and the key goes back unnoticed;
 
             - a row the write READS - a provider named in
-              `availabilityAuthority`, an occurrence sent without its `id`,
-              every row of a create - is checked, and the key is refused
-              (`422` `offers.invalid` on the key): remove it from those rows.
+              `availabilityAuthority`, an occurrence sent without an `id` the
+              event has, every row of a create - is checked, and the key is
+              refused (`422` `offers.invalid` on the key): remove it from those
+              rows.
 
-            An occurrence sent with its `id` keeps its page. A new one has
-            none, a copy of an event included: this API does not write the
-            per-date page.
+            An occurrence sent with an `id` the event has keeps its page. A new
+            one has none, a copy of an event included: this API does not write
+            the per-date page.
 
     TimingAvailabilityInput:
       type: object
