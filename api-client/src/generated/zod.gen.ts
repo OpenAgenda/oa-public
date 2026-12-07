@@ -637,7 +637,7 @@ export const zRegistration = z.object({
         'link'
     ]).optional(),
     value: z.string().optional(),
-    source: z.enum(['offers']).optional()
+    source: z.enum(['offers']).readonly().optional()
 });
 
 /**
@@ -1676,6 +1676,19 @@ export const zMeAgendaListWritable = z.object({
 });
 
 /**
+ * A single way for attendees to register, as SERVED. A write sends `RegistrationInput`, which has no `source`.
+ *
+ */
+export const zRegistrationWritable = z.object({
+    type: z.enum([
+        'phone',
+        'email',
+        'link'
+    ]).optional(),
+    value: z.string().optional()
+});
+
+/**
  * Full agenda representation returned by the single-agenda get.
  *
  */
@@ -1733,7 +1746,7 @@ export const zEventWritable = z.object({
     additionalFields: zAdditionalFields,
     longDescription: zLocalizedString,
     conditions: zLocalizedString,
-    registration: z.array(zRegistration),
+    registration: z.array(zRegistrationWritable),
     accessibility: zAccessibility,
     age: zAgeRange,
     extIds: z.array(zExtId)

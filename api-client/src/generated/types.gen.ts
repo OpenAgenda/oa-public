@@ -1215,7 +1215,7 @@ export type Registration = {
      * Where the entry comes from, when it is not the organiser's own. `offers`: a booking link the read added from a ticketing source (`offers[].source.url`, the same URL as in `offersAggregate.links`). It is not stored, it follows the catalogue, and a write does not take it back: sending it in `RegistrationInput` answers `422`. To keep a link of your own, write it without `source`. Absent on an entry the organiser wrote.
      *
      */
-    source?: 'offers';
+    readonly source?: 'offers';
 };
 
 /**
@@ -2679,6 +2679,15 @@ export type MeAgendaListWritable = {
 };
 
 /**
+ * A single way for attendees to register, as SERVED. A write sends `RegistrationInput`, which has no `source`.
+ *
+ */
+export type RegistrationWritable = {
+    type?: 'phone' | 'email' | 'link';
+    value?: string;
+};
+
+/**
  * Full agenda representation returned by the single-agenda get.
  *
  */
@@ -2759,7 +2768,7 @@ export type EventWritable = {
     additionalFields: AdditionalFields;
     longDescription: LocalizedString;
     conditions: LocalizedString;
-    registration: Array<Registration>;
+    registration: Array<RegistrationWritable>;
     accessibility: Accessibility;
     age: AgeRange;
     extIds: Array<ExtId>;
