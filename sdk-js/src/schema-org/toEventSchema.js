@@ -55,13 +55,18 @@ const ROW_STATUSES = new Set([
 
 const SELLING = new Set(['available', 'limited']);
 
+// What the read puts on a `registration` link it added from a ticketing source.
+const OFFERS_SOURCE = 'offers';
+
 // The first registration link worth linking to: an absolute http(s) URL,
 // like every booking link. A link the page cannot vouch for is left out: the
 // write cleans links into that shape, and guessing a scheme for the rest turns
 // a relative path or a phone number into an address Google would follow.
-function getRegistrationLink(event, excluded = new Set()) {
+function getRegistrationLink(event, { ownOnly = false } = {}) {
   return event.registration
-    ?.filter((r) => r?.type === 'link' && !excluded.has(r.value))
+    ?.filter(
+      (r) => r?.type === 'link' && !(ownOnly && r.source === OFFERS_SOURCE),
+    )
     .map((r) => httpUrl(r.value))
     .find(Boolean);
 }
@@ -104,15 +109,18 @@ function getTicketingAvailability(event, timing) {
   return TICKETING_AVAILABILITY.get(event.offersAggregate.availability);
 }
 
-// The organiser's own registration link: the first one that is not a
-// catalogue link. The read appends each ticketing source's link to
-// `registration` after the stored entries, so the first link of an event
-// without one of its own is a source's, which may not sell a given date.
+// The organiser's own registration link: the first one the read did not add
+// from a ticketing source. The read appends each source's link to
+// `registration` after the stored entries, marked `source: 'offers'`, so the
+// first link of an event without one of its own is a source's, which may not
+// sell a given date.
+//
+// BY THE MARKER, not by comparing URLs with `offersAggregate.links`: a link
+// the organiser typed themselves is theirs even when it is the ticketing's
+// URL (the read then serves it once, unmarked), and the comparison dropped
+// it. Needs a server that marks the links it adds.
 function getOwnRegistrationLink(event) {
-  return getRegistrationLink(
-    event,
-    new Set((event.offersAggregate?.links ?? []).map((link) => link?.url)),
-  );
+  return getRegistrationLink(event, { ownOnly: true });
 }
 
 // The booking page follows whoever sells, by the rule the event page applies

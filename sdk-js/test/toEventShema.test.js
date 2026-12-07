@@ -924,13 +924,35 @@ describe('toEventSchema - ticketing offers', () => {
           {
             ...event,
             registration: [
-              { type: 'link', value: 'https://billetweb.fr/a' },
-              { type: 'link', value: 'https://theatre.mapado.com/event/1' },
+              {
+                type: 'link',
+                value: 'https://billetweb.fr/a',
+                source: 'offers',
+              },
+              {
+                type: 'link',
+                value: 'https://theatre.mapado.com/event/1',
+                source: 'offers',
+              },
             ],
           },
           { ...date },
         ),
       ).toBeUndefined();
+    });
+
+    // The marker decides, not the URL: a link the organiser typed is theirs
+    // even when it is the ticketing's URL (the read serves it once, unmarked).
+    it("keeps the organiser's own link when it is also a source's URL", () => {
+      expect(
+        dateOffersOf(
+          {
+            ...event,
+            registration: [{ type: 'link', value: 'https://billetweb.fr/a' }],
+          },
+          { ...date },
+        ),
+      ).toEqual({ '@type': 'Offer', url: 'https://billetweb.fr/a' });
     });
 
     it('gives no catalogue link when the provider sells through two shops', () => {
@@ -1180,7 +1202,9 @@ describe('toEventSchema - ticketing offers', () => {
     expect(
       offersOf({
         ...base,
-        registration: [{ type: 'link', value: 'https://billetweb.fr/a' }],
+        registration: [
+          { type: 'link', value: 'https://billetweb.fr/a', source: 'offers' },
+        ],
         offersAggregate: summary({
           links: [
             { provider: 'billetweb', url: 'https://billetweb.fr/a' },
