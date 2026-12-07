@@ -6419,6 +6419,7 @@ components:
           type: string
         source:
           type: string
+          readOnly: true
           enum: [offers]
           description: >
             Where the entry comes from, when it is not the organiser's own.
