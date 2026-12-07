@@ -29,7 +29,12 @@ import { LuGripVertical } from 'react-icons/lu';
 
 export interface SortableListItem {
   id: string;
+  // The row's name: what it shows, unless `content` is given, and what the
+  // handle and the announcements call it
   label: string;
+  // What the row shows in place of its label: a head that opens on details,
+  // a title with its icons…
+  content?: React.ReactNode;
 }
 
 export interface SortableListLabels {
@@ -66,11 +71,13 @@ function SortableRow({
   index,
   labels,
   actions,
+  dragRows,
 }: {
   item: SortableListItem;
   index: number;
   labels: SortableListLabels;
   actions?: React.ReactNode;
+  dragRows?: boolean;
 }) {
   const {
     attributes,
@@ -85,11 +92,32 @@ function SortableRow({
     attributes: { roleDescription: labels.roleDescription },
   });
 
+  // The row answers the mouse alone: a finger on it scrolls the page, and a
+  // move begun there would be cancelled by that scroll each time, told to
+  // screen readers as picked up then cancelled. A finger moves the row by its
+  // handle, which does not scroll. Keys pressed on the handle come up to the
+  // row, and the sensor takes those.
+  const rowListeners = listeners && {
+    ...listeners,
+    onPointerDown: (event: React.PointerEvent) => {
+      const onHandle = (event.target as Element).closest(
+        '[data-sortable-handle]',
+      );
+
+      if (event.pointerType === 'mouse' || onHandle) {
+        listeners.onPointerDown?.(event);
+      }
+    },
+  };
+
+  const grabCursor = isDragging ? 'grabbing' : 'grab';
+
   return (
     <chakra.li
       ref={setNodeRef}
       display="flex"
-      alignItems="center"
+      // the handle stays by the first line of a row that grows
+      alignItems={item.content !== undefined ? 'flex-start' : 'center'}
       gap="2"
       ps="1"
       pe="3"
@@ -100,6 +128,13 @@ function SortableRow({
       position="relative"
       zIndex={isDragging ? '1' : undefined}
       shadow={isDragging ? 'md' : undefined}
+      // A row dragged from anywhere: the pointer starts a move only once it
+      // has travelled (see the sensor), so a click on what the row holds — a
+      // button, a link — still reaches it. The keyboard keeps to the handle:
+      // the sensor answers only to keys pressed on it.
+      cursor={dragRows ? grabCursor : undefined}
+      userSelect={dragRows ? 'none' : undefined}
+      {...(dragRows ? rowListeners : null)}
       style={{
         transform: CSS.Translate.toString(transform),
         transition,
@@ -119,18 +154,26 @@ function SortableRow({
         ref={setActivatorNodeRef}
         size="xs"
         variant="ghost"
-        cursor={isDragging ? 'grabbing' : 'grab'}
+        cursor={grabCursor}
         aria-label={labels.handle(item.label)}
         // To give the focus back to a row after a change of the list
         data-sortable-handle={item.id}
+        // a finger on the handle moves the row, not the page
+        touchAction="none"
         {...attributes}
-        {...listeners}
+        {...(dragRows ? null : listeners)}
       >
         <LuGripVertical aria-hidden />
       </IconButton>
-      <Text flex="1" textStyle="sm">
-        {item.label}
-      </Text>
+      {item.content !== undefined ? (
+        <chakra.div flex="1" minW="0">
+          {item.content}
+        </chakra.div>
+      ) : (
+        <Text flex="1" textStyle="sm">
+          {item.label}
+        </Text>
+      )}
       {actions ? (
         <chakra.div data-sortable-actions="" display="flex" gap="1">
           {actions}
@@ -148,6 +191,10 @@ export interface SortableListProps {
   // focus
   renderActions?: (item: SortableListItem, index: number) => React.ReactNode;
   labels?: Partial<SortableListLabels>;
+  // Rows are dragged from anywhere on them with a mouse, not from the handle
+  // alone. The handle stays: it is what the keyboard and a finger move a row
+  // by (a finger on the row scrolls the page).
+  dragRows?: boolean;
   'aria-label'?: string;
   'aria-describedby'?: string;
 }
@@ -161,6 +208,7 @@ export function SortableList(props: SortableListProps) {
     onReorder,
     renderActions,
     labels: labelsProp,
+    dragRows,
     ...rest
   } = props;
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
@@ -240,6 +288,7 @@ export function SortableList(props: SortableListProps) {
               index={index}
               labels={labels}
               actions={renderActions?.(item, index)}
+              dragRows={dragRows}
             />
           ))}
         </chakra.ol>
