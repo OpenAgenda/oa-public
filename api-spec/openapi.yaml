@@ -1427,8 +1427,8 @@ paths:
             });
             if (error) throw error; // 404: not a member
             const { role, member } = data;
-            // member.id edits the record; valid is false while a required
-            // answer of the member form is missing.
+            // valid is false while a required answer of the member form is
+            // missing.
             return { role, memberId: member.id, complete: member.valid };
       description: >
         Returns the authenticated user's membership of one agenda: their
@@ -5930,9 +5930,7 @@ components:
           type: integer
           format: int64
           readOnly: true
-          description: >
-            The record's id among the agenda's members: the `memberId` that
-            edits it.
+          description: The record's id among the agenda's members.
         userUid:
           type: integer
           format: int64
@@ -5960,9 +5958,9 @@ components:
           type: boolean
           description: >
             Whether the record passes the agenda's member form as the user
-            fills it in: `false` while a required field has no answer, or a
-            value no longer passes the form. The form requires nothing of an
-            administrator or a moderator.
+            fills it in: a required field without an answer, or a stored
+            value the form refuses, makes it `false`. The form requires
+            nothing of an administrator or a moderator.
         eventCount:
           type: integer
           description: >
