@@ -844,8 +844,7 @@ export type MeAgenda = {
  */
 export type MeMember = {
     /**
-     * The record's id among the agenda's members: the `memberId` that edits it.
-     *
+     * The record's id among the agenda's members.
      */
     readonly id: number;
     userUid: number;
@@ -857,7 +856,7 @@ export type MeMember = {
     organization: string | null;
     position: string | null;
     /**
-     * Whether the record passes the agenda's member form as the user fills it in: `false` while a required field has no answer, or a value no longer passes the form. The form requires nothing of an administrator or a moderator.
+     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
      *
      */
     valid: boolean;
@@ -2699,7 +2698,7 @@ export type MeMemberWritable = {
     organization: string | null;
     position: string | null;
     /**
-     * Whether the record passes the agenda's member form as the user fills it in: `false` while a required field has no answer, or a value no longer passes the form. The form requires nothing of an administrator or a moderator.
+     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
      *
      */
     valid: boolean;
