@@ -312,6 +312,7 @@ export const zFormSchemaField = z.object({
     field: z.string().optional(),
     path: z.string().optional(),
     fieldType: z.string().optional(),
+    languages: z.array(z.string()).optional(),
     type: z.string().optional(),
     slug: z.string().optional(),
     label: z.union([
@@ -723,7 +724,7 @@ export const zExtId = z.object({
 });
 
 /**
- * Agenda-specific additional fields. The available keys and the shape of each value are defined by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`): each value follows its field's `fieldType`. On a write, a key the schema does not declare answers `422`.
+ * Agenda-specific additional fields. The available keys and the shape of each value are defined by the agenda's event form schema (`GET /agendas/{agendaUid}/events/schema`): each value follows its field's `fieldType`, as a text per language (`{ "fr": "Concert" }`) when the field carries `languages`. On a write, a key the schema does not declare, or a translated value sent as a plain text, answers `422`.
  *
  * A `file`/`image` field is set by reference, like the native image: stage the bytes via `POST /agendas/{uid}/uploads`, then send `{ ref, name? }` here (`name` is the original filename, used for the download; optional), or `null` to clear it. On read the same field returns the stored descriptor `{ originalName, extension, filename }`, where `filename` is the stored object's key; the API does not return its absolute URL.
  *
