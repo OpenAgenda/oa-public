@@ -12,7 +12,7 @@ export type Error = {
         /**
          * Stable, machine-readable error code.
          */
-        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'service_unavailable';
+        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'too_many_requests' | 'service_unavailable';
         /**
          * Human-readable explanation.
          */
@@ -791,7 +791,7 @@ export type MeAgendaItem = {
 };
 
 /**
- * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
+ * An agenda the authenticated user is a member of, in its detailed representation.
  *
  */
 export type MeAgendaItemDetailed = {
@@ -808,6 +808,52 @@ export type MeAgendaItemDetailed = {
     locationSet: AgendaLocationSetRef;
 };
 
+/**
+ * A group of agendas.
+ */
+export type Network = {
+    uid: number;
+    title: string | null;
+};
+
+export type NetworkList = {
+    data: Array<Network>;
+    pagination: Pagination;
+};
+
+export type MemberStatus = 'active' | 'invited';
+
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ *
+ */
+export type Member = {
+    readonly id: number;
+    /**
+     * The member's user account, `null` for an invitation.
+     */
+    userUid: number | null;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * Events the member contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+export type MemberList = {
+    data: Array<Member>;
+    pagination: Pagination;
+};
+
 export type MeAgendaList = {
     /**
      * `MeAgendaItem` items by default, or `MeAgendaItemDetailed` items when `detailed=true`.
@@ -818,9 +864,38 @@ export type MeAgendaList = {
 };
 
 /**
- * One occurrence of an event.
+ * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
+ *
  */
 export type Timing = {
+    begin: string;
+    end: string;
+    /**
+     * Stable identifier of this occurrence, kept across writes so a link to a single date keeps working when the event is edited. Absent (rather than `null`) when none has been assigned. The server never moves a stored `id` to another occurrence; an occurrence it cannot match to a stored one receives a fresh `id`. How a write names or keeps it is described on `TimingInput.id`.
+     *
+     */
+    id?: string;
+    /**
+     * The key the writer gave this occurrence, served as stored and opaque to OpenAgenda. How a write uses it to keep an occurrence's `id` is described on `TimingInput.sourceRef`.
+     *
+     */
+    sourceRef?: string;
+    /**
+     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Absent on an occurrence that never received any; `[]` is a value the field can hold, since an empty array sent with an occurrence the event does not have yet is stored and served as such.
+     *
+     * EACH ROW IS SERVED RESOLVED, as of the moment of the read: see `TimingAvailability`. How rows are written - by the availability endpoint, or seeded by an ordinary event write - is described on `TimingInput.availability`, where a row is the provider's raw word.
+     *
+     * SERVED IN `timings[]` ONLY, and an earlier wording of this paragraph promised more: `firstTiming` / `lastTiming` / `nextTiming` copy the occurrence, and that copy used to carry the rows. It carried them AS SYNCED — nothing resolves a compact copy, and a compact listing does not even load the catalogue a sale window would be read from. Serving them there contradicted the rule stated above, that a row is served resolved or not at all, so the copies no longer carry the field. Read `timings[]` for inventory.
+     *
+     */
+    availability?: Array<TimingAvailability>;
+};
+
+/**
+ * One occurrence of an event, as WRITTEN. A read serves it as `Timing`, with its inventory rows resolved.
+ *
+ */
+export type TimingInput = {
     begin: string;
     end: string;
     /**
@@ -834,7 +909,7 @@ export type Timing = {
      */
     sourceRef?: string;
     /**
-     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Absent on an occurrence that never received any; `[]` is a value the field can hold, since an empty array sent with an occurrence the event does not have yet is stored and served as such.
+     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Leave it out to keep an occurrence's stored rows (see below); `[]` sent with an occurrence the event does not have yet is stored as such.
      * WRITTEN BY THE AVAILABILITY ENDPOINT. An ordinary event write can only SEED it, on an occurrence the event does not have yet — see below — and never change, remove or clear a row of one it already has.
      * That endpoint is NOT part of this contract: it is `PATCH /v2/agendas/{agendaUid}/events/{eventUid}/availability`, on the v2 API, and this document declares no path for it, so a client generated from this spec cannot reach it and has to call it directly.
      * Its body is keyed by OCCURRENCE first and by provider second — `{ "<timing id>": { "<provider>": { … } } }` — and `null` in place of a row removes that provider from that occurrence. A body keyed by provider alone names no occurrence.
@@ -848,10 +923,9 @@ export type Timing = {
      * The reason is that such a write cannot be told apart from the inventory it merely transports: a connector writes between the moment a client reads an event and the moment its save arrives, so a row absent from that save may be one the client never saw rather than one it means to drop. The endpoint writes under a compare-and-swap and has no such ambiguity.
      * A CLIENT SHOULD THEREFORE OMIT THE FIELD when saving an event it has just read: an occurrence whose entry does not mention `availability` keeps its stored rows. Omitting the FIELD is safe; omitting the OCCURRENCE is not — a timings write is a full replacement, and an occurrence no incoming entry claims is deleted along with its inventory. Sending the rows back is not merely useless, it is what pushes a read-modify-write past the 100 kB body limit of the ordinary event routes: measured, a payload crosses it at about 500 occurrences carrying one row each, or 300 carrying two.
      * AN OCCURRENCE THE EVENT DOES NOT HAVE YET is the exception, and the only way an ordinary write stores inventory: it has no stored rows to protect, so the rows sent with it are kept — provided ticketing is enabled on the agenda, which is checked for exactly this case and answers `422` `offers.disabled` otherwise. An event can thus be created with its inventory in a single call.
-     * SERVED IN `timings[]` ONLY, and an earlier wording of this paragraph promised more: `firstTiming` / `lastTiming` / `nextTiming` copy the occurrence, and that copy used to carry the rows. It carried them AS SYNCED — nothing resolves a compact copy, and a compact listing does not even load the catalogue a sale window would be read from. Serving them there contradicted the rule stated above, that a row is served resolved or not at all, so the copies no longer carry the field. Read `timings[]` for inventory.
      *
      */
-    availability?: Array<TimingAvailability>;
+    availability?: Array<TimingAvailabilityInput>;
 };
 
 /**
@@ -861,11 +935,9 @@ export type Timing = {
 export type TicketingProvider = 'billetweb' | 'eventbrite' | 'helloasso' | 'mapado' | 'weezevent' | 'passculture' | 'manual';
 
 /**
- * What one ticketing provider says about one occurrence. THIS SCHEMA IS READ AND WRITTEN, and `status` does not mean the same thing in the two directions.
+ * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
  *
- * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
- *
- * WHAT YOU RECEIVE is that word RESOLVED, as of the moment of the read: the provider's word of `syncedAt`, with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
  *
  * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
  *
@@ -885,6 +957,45 @@ export type TimingAvailability = {
      */
     status: 'available' | 'limited' | 'soldOut' | 'notYetOnSale' | 'salesClosed' | 'unknown';
     /**
+     * When the connector READ this at the provider, with an explicit offset. A fact about the data, not about the feed: the event's `availabilityUpdatedAt` is set by the write, not by this stamp.
+     *
+     */
+    syncedAt: string;
+    /**
+     * The provider's own key for this occurrence (a session, a stock, a series child). Opaque to OpenAgenda.
+     *
+     */
+    sourceRef?: string;
+    onSaleFrom?: string;
+    /**
+     * At or after `onSaleFrom` when both are set.
+     */
+    onSaleThrough?: string;
+    /**
+     * Provenance of a `salesClosed`, as far as the row can tell: `true` on every row of a cancelled event, and wherever the connector stored `true` - the provider shutting its own channel, or, when a connector stored the flag on another status, a closure the window made later. Absent or `false` otherwise, which covers a sale window that elapsed AND a closure a connector sent without the flag (see `TimingAvailabilityInput`): the two cannot be told apart here. Do not derive a reopening from it - take the status as served; the next read applies the window itself.
+     * SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was stored. A row served `soldOut` - including a full event's rows, where the provider had shut its own channel - `limited`, or `available` because its window reopened, carries no such flag: it would be the provenance of a closure the row does not serve. What was stored is kept in the column, it is what decides a later reopening, and a read that does serve `salesClosed` shows it again.
+     *
+     */
+    closedBySource?: boolean;
+};
+
+/**
+ * What one ticketing provider says about one occurrence, as WRITTEN. A read serves it resolved: see `TimingAvailability`.
+ *
+ * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
+ *
+ */
+export type TimingAvailabilityInput = {
+    /**
+     * Which ticketing source this row belongs to.
+     */
+    provider: TicketingProvider;
+    /**
+     * The provider's raw word as of `syncedAt`. `mixed` is refused: it is not a provider's word, only the aggregate's, where occurrences may disagree.
+     *
+     */
+    status: 'available' | 'limited' | 'soldOut' | 'notYetOnSale' | 'salesClosed' | 'unknown';
+    /**
      * When the connector READ this at the provider, with an explicit offset. A fact about the data, not about the feed: the event's `availabilityUpdatedAt` is set by the write, not by this stamp. Must not be in the future.
      *
      */
@@ -900,11 +1011,98 @@ export type TimingAvailability = {
      */
     onSaleThrough?: string;
     /**
-     * Provenance of a `salesClosed`: `true` when something other than the window shut the sale - the provider shutting its own channel, or the event's own `status` being `cancelled` - `false` or absent when only the sale window elapsed. Decides whether a later read may reopen the row on the window alone.
-     * SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was stored. A row served `soldOut` - including a full event's rows, where the provider had shut its own channel - `limited`, or `available` because its window reopened, carries no such flag: it would be the provenance of a closure the row does not serve. What was stored is kept in the column, it is what decides a later reopening, and a read that does serve `salesClosed` shows it again.
+     * Why a `salesClosed` you send is closed, which decides whether a later read may reopen the row on its window alone. Send `true` when the provider shut its own channel: the window never reopens the row. It does not hold back the other half of the window, though: a sale opening still in the future - an `onSaleFrom` on the row, or one derived from the source's `onSaleFromBeforeBegin` - is served `notYetOnSale` until it passes. Send it with `salesClosed` only: stored on another status, it is served as provenance of a closure the window makes later. Send `false` when only the sale window elapsed: a read serves the row `available` again while it is inside its window, which needs an `onSaleThrough` bound - sent on the row, or derived from the source's `onSaleThroughBeforeBegin`; with none, the row stays closed. ABSENT READS AS `true`: a `salesClosed` sent without this flag is never reopened by its window. Simpler still, do not send `salesClosed` for a window closure at all: send the provider's word with its bounds, and every read derives the closure from them. A cancelled event is not yours to write here: a read derives it from the event's own `status`.
      *
      */
     closedBySource?: boolean;
+};
+
+/**
+ * One ticketing source of an event, as this API publishes it: what it sells the event at, and where.
+ * `tiers` is absent when the source pushed none - a first sync that declares its pricing before its catalogue - and an empty array means a catalogue deliberately cleared. `pricing` answers either way, which is why it is required and the tiers are not.
+ *
+ */
+export type OffersSource = {
+    provider: 'billetweb' | 'eventbrite' | 'helloasso' | 'mapado' | 'weezevent' | 'passculture' | 'manual';
+    /**
+     * An ISO 4217 code. It describes the SOURCE, not its amounts: a free catalogue carries one too, and gaining a paid tier later does not change denomination.
+     *
+     */
+    currency: string;
+    /**
+     * The category this source declared. `offersAggregate.pricing` rolls every source up, and a single source can disagree with it.
+     *
+     */
+    pricing: 'free' | 'paid' | 'donation' | 'mixed' | 'unknown';
+    /**
+     * How to find this event on the provider's side.
+     *
+     */
+    source?: {
+        /**
+         * The provider's own id for the catalogue object. Opaque, and the key a connector writes against.
+         *
+         */
+        ref?: string;
+        /**
+         * The booking page. The same URL reaches `offersAggregate.links` attributed to this provider, and `registration` stripped of its source.
+         *
+         */
+        url?: string;
+    };
+    /**
+     * When the connector last pushed this source. It says how fresh the price list is, nothing more - inventory has its own stamp, on each availability row.
+     *
+     */
+    syncedAt?: string;
+    /**
+     * An ISO 8601 duration: sales open that long before each occurrence starts. Resolved for you - a row whose window has not opened is served `notYetOnSale` - so read this as the rule, not as something to compute with.
+     *
+     */
+    onSaleFromBeforeBegin?: string;
+    /**
+     * An ISO 8601 duration: sales shut that long before each occurrence starts. Being a lead time, it is never greater than `onSaleFromBeforeBegin`, which would shut sales before they open.
+     *
+     */
+    onSaleThroughBeforeBegin?: string;
+    tiers?: Array<OffersTier>;
+};
+
+/**
+ * One line of a source's price list.
+ * Amounts are in the smallest unit of the source's `currency` (`1800` is EUR 18.00), and an amount can be absent: a membership at no stated price is a real tier, which is also why `offersAggregate.price` is `null` rather than computed over part of a list.
+ *
+ */
+export type OffersTier = {
+    /**
+     * The provider's own id for this tier. Opaque, and what a per-date override names to say which tiers it replaces.
+     *
+     */
+    sourceRef: string;
+    /**
+     * A localized map, even for a monolingual source - at least one language is filled.
+     * ABSENT UNLESS THE EVENT WAS READ ON ITS OWN, and this is the one place where this contract trades completeness for weight. Labels are localized maps over eight locales and, at the published caps (10 sources x 50 tiers), 81.5% of a catalogue's bytes - 110.5 KiB against 20.4 KiB per event. A listing that carries grids at all would pay that per event, on the same paths as the JSON and JSON-LD feeds, which is a memory incident this API has already had. So the labels travel for a single-event read, and a listing's grid carries the prices, the sale windows and the types without them.
+     * Read a grid you mean to display from the event's own endpoint. A listing is better served by `offersAggregate`, which is what it is for.
+     *
+     */
+    label?: LocalizedString;
+    /**
+     * `donation` carries `minAmountCents` and never `priceCents` - a floor plus a fixed amount is just a fixed amount. Absent reads as `standard`.
+     *
+     */
+    offerType?: 'standard' | 'donation' | 'membership';
+    priceCents?: number;
+    /**
+     * The floor of a free-price tier, when it declares one.
+     *
+     */
+    minAmountCents?: number;
+    /**
+     * When this tier goes on sale, for display - "on sale until 12 November". Unlike the source's relative window, this pair is not an input of `availability`.
+     *
+     */
+    saleStart?: string;
+    saleEnd?: string;
 };
 
 /**
@@ -930,8 +1128,9 @@ export type OffersAggregate = {
     /**
      * Where to book, one entry per ticketing source that carries a usable URL, in catalogue order. `null` when none does, and on a cancelled event, whose sale no longer exists - the same read also adds no booking link to `registration`, though whatever the organiser stored there is left untouched.
      * The same URLs reach `registration` as `{type: link}` entries, but stripped of their source: that field lists ways to sign up, not a map of ticketing providers. A reader showing one line PER SOURCE — a per-date detail panel, say — could attach no URL to any line. This is that attribution, and nothing more.
-     * EVENT-LEVEL, and that is a property of THIS field — not a limit of what OpenAgenda can hold, which is what an earlier wording of this paragraph claimed. A per-(date, provider) booking URL is part of the model and a connector can write one, through the **v2** event API. This API neither returns nor accepts it: the value is internal, `Timing` is `additionalProperties: false` here, and a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict schema check and its `422` `schema.unknown`. Same split as the availability endpoint, for which this document likewise declares no path.
-     * An availability row cannot carry one either (`TimingAvailability` is `additionalProperties: false`). So read `links` as "where this source sells this event", never "where this source sells this date" — even though a per-date link is constructible for some services, Mapado's booking site taking an `eventDate` parameter whose id is what a row's `sourceRef` is meant to carry.
+     * EVENT-LEVEL, and that is a property of THIS field — not a limit of what OpenAgenda can hold, which is what an earlier wording of this paragraph claimed. A per-(date, provider) booking URL is part of the model and a connector can write one, through the **v2** event API. This API neither returns nor accepts it: the value is internal, so `Timing` does not serve it, and `TimingInput` is `additionalProperties: false` here, so a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict schema check and its `422` `schema.unknown`. Same split as the availability endpoint, for which this document likewise declares no path.
+     * An availability row does not carry one HERE either, and that is now a limit of THIS API rather than of the model: the **v2** read joins the override onto the row of the same (occurrence, provider) pair and serves it as `bookingUrl`. This API strips it instead of serving it undeclared, because `TimingAvailability` is `additionalProperties: false` and a consumer validating against this document would reject the row.
+     * The read and write shapes of an occurrence are now separate (`Timing` / `TimingInput`, `TimingAvailability` / `TimingAvailabilityInput`), which is what declaring it on the served row needed; until it is declared, read `links` as "where this source sells this event", never "where this source sells this date".
      *
      */
     links?: Array<OffersLink> | null;
@@ -949,7 +1148,7 @@ export type OffersLink = {
 /**
  * What the event's ticketing costs, in the smallest unit of its currency.
  * ALL OR NOTHING. `null` whenever a single tier cannot be read as an amount - a membership at no stated price, a source that declared its pricing before pushing a catalogue - or when the contributing sources do not share one currency. A bound computed over part of a price list is wrong in both directions: the unreadable tier could sit below the minimum as easily as above the maximum. "Unknown" is an answer; "from EUR 18" when a EUR 9 tier exists is not.
- * These bounds replace what a consumer was told to compute itself. T16 removed `priceRanges` on the grounds that "the tiers carry every price, and a consumer wanting 'from X' computes min(tiers[].priceCents)" - but the tiers are `read: ['internal']` and reach no public response, so that computation was never available to anyone. This is the only figure a public reader gets.
+ * These bounds are what T16 removed `priceRanges` in favour of: "the tiers carry every price, and a consumer wanting 'from X' computes min(tiers[].priceCents)". For a while that reasoning stood on nothing - the tiers reached no public response - and this was the only figure a public reader got. `offers` now publishes the grid on a detailed read, so the computation is available again; these bounds remain the answer for a listing, which carries no grid, and the only one that accounts for a per-date override.
  *
  */
 export type OffersPrice = {
@@ -1528,6 +1727,14 @@ export type Event = {
     conditions: LocalizedString;
     registration: Array<Registration>;
     /**
+     * The ticketing catalogue of this event, one entry per source: the price list a reader can display as a grid, with the booking page it is sold on.
+     * DETAILED READS ONLY. A compact listing speaks prices through `offersAggregate` instead, which is what it is for: a card says "from EUR 15", a detail page unfolds the four tiers. And on a detailed listing the grid comes without its tier labels - see `OffersTier.label`, where the measurement behind that is set out.
+     * Present only on an event that carries a catalogue, and absent - not `null` - otherwise, like `offersAggregate` beside it.
+     * A VIEW, NOT THE STORED COLUMN. What a connector pushes is kept as sent, and the keys below are what this API publishes of it; a key outside them is stored and not served. The grid is also the EVENT's: an occurrence may override it, which `offersAggregate` accounts for, so an event with an overridden date can carry bounds that no tier of this grid names.
+     *
+     */
+    readonly offers?: Array<OffersSource>;
+    /**
      * Present only on an event with a ticketing catalogue.
      *
      */
@@ -1652,7 +1859,7 @@ export type EventInput = {
      * The event's occurrences. Required for a publishable event; the server enforces the exact requirement for the target agenda.
      *
      */
-    timings?: Array<Timing>;
+    timings?: Array<TimingInput>;
     /**
      * The ticketing sources THIS WRITE is authoritative for — the one way an ordinary event write may change, add or clear the inventory of an occurrence the event already has.
      *
@@ -1670,7 +1877,7 @@ export type EventInput = {
      *
      * WRITE-ONLY, and never stored: it is an instruction about this request, so no read returns it. It has no effect on creation either — a new event has no stored inventory to arbitrate, and the rows sent with it are kept whether or not it is present.
      *
-     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `Timing.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
+     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `TimingInput.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
      *
      */
     availabilityAuthority?: Array<TicketingProvider> | null;
@@ -1731,7 +1938,7 @@ export type EventPatch = {
     longDescription?: LocalizedString;
     conditions?: LocalizedString;
     keywords?: LocalizedStringArray;
-    timings?: Array<Timing>;
+    timings?: Array<TimingInput>;
     /**
      * The ticketing sources THIS WRITE is authoritative for — the one way an ordinary event write may change, add or clear the inventory of an occurrence the event already has.
      *
@@ -1749,7 +1956,7 @@ export type EventPatch = {
      *
      * WRITE-ONLY, and never stored: it is an instruction about this request, so no read returns it. It has no effect on creation either — a new event has no stored inventory to arbitrate, and the rows sent with it are kept whether or not it is present.
      *
-     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `Timing.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
+     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `TimingInput.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
      *
      */
     availabilityAuthority?: Array<TicketingProvider> | null;
@@ -2410,7 +2617,7 @@ export type MeAgendaItemWritable = {
 };
 
 /**
- * The `detailed=true` variant of `MeAgendaItem`: the membership item plus `createdAt`, `network` and `locationSet`.
+ * An agenda the authenticated user is a member of, in its detailed representation.
  *
  */
 export type MeAgendaItemDetailedWritable = {
@@ -2423,6 +2630,34 @@ export type MeAgendaItemDetailedWritable = {
     createdAt: string | null;
     network: AgendaNetworkRef;
     locationSet: AgendaLocationSetRef;
+};
+
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ *
+ */
+export type MemberWritable = {
+    /**
+     * The member's user account, `null` for an invitation.
+     */
+    userUid: number | null;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * Events the member contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+};
+
+export type MemberListWritable = {
+    data: Array<MemberWritable>;
+    pagination: Pagination;
 };
 
 export type MeAgendaListWritable = {
@@ -2617,6 +2852,22 @@ export type AgendaFilterSlug = Array<string>;
 export type MeAgendaFilterSlug = Array<string>;
 
 /**
+ * The member's `id`.
+ */
+export type MemberId = number;
+
+/**
+ * Restrict to the members holding one of these roles. Repeat the parameter for multiple values.
+ *
+ */
+export type MemberFilterRole = Array<MemberRole>;
+
+/**
+ * Restrict to the members with this status.
+ */
+export type MemberFilterStatus = MemberStatus;
+
+/**
  * Restrict to the memberships holding one of these roles. Repeat the parameter for multiple values.
  *
  */
@@ -2627,6 +2878,22 @@ export type MeAgendaFilterRole = Array<MemberRole>;
  *
  */
 export type AgendaFilterOfficial = boolean;
+
+/**
+ * Restrict to the agendas of these networks. Repeat the parameter for multiple values.
+ */
+export type AgendaFilterNetworkUid = Array<number>;
+
+/**
+ * Free-text search over the network title: every word of the text, in any order, even within a longer word. When no title holds them all, a word of three or four letters may be one letter off, a longer one two; numbers match as written. Case and accents are ignored and punctuation separates words; short words such as `de` or `la` count only when the text holds nothing else.
+ *
+ */
+export type NetworkSearch = string;
+
+/**
+ * Restrict to these network uids. Repeat the parameter for multiple values.
+ */
+export type NetworkFilterUid = Array<number>;
 
 /**
  * Numeric uid of the location.
@@ -2659,6 +2926,11 @@ export type LocationFilterExtId = {
  *
  */
 export type LocationBoundingBox = string;
+
+/**
+ * Restrict to verified (`true`) or unverified (`false`) locations.
+ */
+export type LocationFilterVerified = boolean;
 
 /**
  * Comma-separated list of facets to compute over the filtered events. Unknown facet names return `400`. Each facet's result shape is defined by `FacetResults`. Bucket-list facets (the term, provenance and `locations` families) return the top buckets by event count, capped by `facetSize` (overridable per facet with `facetSizes[<facet>]`) and reordered by `facetSort`; past the cap, narrow the filter. `additionalFields` and `additionalFieldMetrics` cover the agenda's own fields as its event form schema declares them (`GET /agendas/{agendaUid}/events/schema`), named by `additionalFieldsKeys`/`additionalFieldMetricsKeys` or all readable fields when omitted; `additionalFields` returns one bucket per option. `timings` bucket width is set by `timingsInterval`, the `dateRanges` month by `month`, `geohash` granularity by `geohashZoom`.
@@ -3003,6 +3275,10 @@ export type AgendasListData = {
          *
          */
         official?: boolean;
+        /**
+         * Restrict to the agendas of these networks. Repeat the parameter for multiple values.
+         */
+        networkUid?: Array<number>;
     };
     url: '/agendas';
 };
@@ -3622,6 +3898,10 @@ export type AgendasEventsCreateErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsCreateError = AgendasEventsCreateErrors[keyof AgendasEventsCreateErrors];
@@ -3713,6 +3993,10 @@ export type AgendasEventsDeleteErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsDeleteError = AgendasEventsDeleteErrors[keyof AgendasEventsDeleteErrors];
@@ -3814,6 +4098,10 @@ export type AgendasEventsPatchErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsPatchError = AgendasEventsPatchErrors[keyof AgendasEventsPatchErrors];
@@ -3872,6 +4160,10 @@ export type AgendasEventsUpdateErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsUpdateError = AgendasEventsUpdateErrors[keyof AgendasEventsUpdateErrors];
@@ -3921,6 +4213,10 @@ export type AgendasEventsDeleteByExtIdErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsDeleteByExtIdError = AgendasEventsDeleteByExtIdErrors[keyof AgendasEventsDeleteByExtIdErrors];
@@ -4028,6 +4324,10 @@ export type AgendasEventsPatchByExtIdErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsPatchByExtIdError = AgendasEventsPatchByExtIdErrors[keyof AgendasEventsPatchByExtIdErrors];
@@ -4086,6 +4386,10 @@ export type AgendasEventsSetByExtIdErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasEventsSetByExtIdError = AgendasEventsSetByExtIdErrors[keyof AgendasEventsSetByExtIdErrors];
@@ -4476,6 +4780,60 @@ export type AgendasEventsSchemaResponses = {
 
 export type AgendasEventsSchemaResponse = AgendasEventsSchemaResponses[keyof AgendasEventsSchemaResponses];
 
+export type NetworksListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Opaque pagination cursor returned in `pagination.after` of the previous page. Omit it to fetch the first page.
+         *
+         */
+        after?: string;
+        /**
+         * Maximum number of items to return per page. An out-of-range or non-integer value is rejected with `400`, never clamped; use the `after` cursor to page further.
+         *
+         */
+        limit?: number;
+        /**
+         * Free-text search over the network title: every word of the text, in any order, even within a longer word. When no title holds them all, a word of three or four letters may be one letter off, a longer one two; numbers match as written. Case and accents are ignored and punctuation separates words; short words such as `de` or `la` count only when the text holds nothing else.
+         *
+         */
+        search?: string;
+        /**
+         * Restrict to these network uids. Repeat the parameter for multiple values.
+         */
+        uid?: Array<number>;
+    };
+    url: '/networks';
+};
+
+export type NetworksListErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+};
+
+export type NetworksListError = NetworksListErrors[keyof NetworksListErrors];
+
+export type NetworksListResponses = {
+    /**
+     * A page of networks.
+     */
+    200: NetworkList;
+};
+
+export type NetworksListResponse = NetworksListResponses[keyof NetworksListResponses];
+
 export type MeAgendasListData = {
     body?: never;
     path?: never;
@@ -4541,6 +4899,45 @@ export type MeAgendasListResponses = {
 
 export type MeAgendasListResponse = MeAgendasListResponses[keyof MeAgendasListResponses];
 
+export type MeAgendasGetData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: never;
+    url: '/me/agendas/{agendaUid}';
+};
+
+export type MeAgendasGetErrors = {
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type MeAgendasGetError = MeAgendasGetErrors[keyof MeAgendasGetErrors];
+
+export type MeAgendasGetResponses = {
+    /**
+     * The caller's membership of the agenda.
+     */
+    200: MeAgendaItemDetailed;
+};
+
+export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
+
 export type AgendasUploadsCreateData = {
     body: {
         /**
@@ -4582,6 +4979,10 @@ export type AgendasUploadsCreateErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasUploadsCreateError = AgendasUploadsCreateErrors[keyof AgendasUploadsCreateErrors];
@@ -4621,6 +5022,10 @@ export type AgendasUploadsCreateTicketErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
     /**
      * The request was not processed and can be retried after a short delay.
      */
@@ -4736,6 +5141,20 @@ export type AgendasLocationsListData = {
          */
         bbox?: string;
         /**
+         * Center of a proximity search, given as `latitude,longitude` in decimal degrees. Must be combined with `radius`.
+         *
+         */
+        near?: string;
+        /**
+         * Proximity radius in metres around `near`. Requires `near` to be set.
+         *
+         */
+        radius?: number;
+        /**
+         * Restrict to verified (`true`) or unverified (`false`) locations.
+         */
+        verified?: boolean;
+        /**
          * Restrict by creation date, as RFC 3339 date-times: `createdAt[gte]=…&createdAt[lte]=…`. Date-times must carry an explicit offset (e.g. `Z`); a bare date (`YYYY-MM-DD`) is read as UTC midnight.
          *
          */
@@ -4821,6 +5240,10 @@ export type AgendasLocationsCreateErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsCreateError = AgendasLocationsCreateErrors[keyof AgendasLocationsCreateErrors];
@@ -4963,6 +5386,10 @@ export type AgendasLocationsDeleteByExtIdErrors = {
      *
      */
     404: Error | MergedLocationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsDeleteByExtIdError = AgendasLocationsDeleteByExtIdErrors[keyof AgendasLocationsDeleteByExtIdErrors];
@@ -5077,6 +5504,10 @@ export type AgendasLocationsPatchByExtIdErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsPatchByExtIdError = AgendasLocationsPatchByExtIdErrors[keyof AgendasLocationsPatchByExtIdErrors];
@@ -5136,6 +5567,10 @@ export type AgendasLocationsSetByExtIdErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsSetByExtIdError = AgendasLocationsSetByExtIdErrors[keyof AgendasLocationsSetByExtIdErrors];
@@ -5189,6 +5624,10 @@ export type AgendasLocationsDeleteErrors = {
      *
      */
     404: Error | MergedLocationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsDeleteError = AgendasLocationsDeleteErrors[keyof AgendasLocationsDeleteErrors];
@@ -5297,6 +5736,10 @@ export type AgendasLocationsPatchErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsPatchError = AgendasLocationsPatchErrors[keyof AgendasLocationsPatchErrors];
@@ -5356,6 +5799,10 @@ export type AgendasLocationsUpdateErrors = {
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
 };
 
 export type AgendasLocationsUpdateError = AgendasLocationsUpdateErrors[keyof AgendasLocationsUpdateErrors];
@@ -5368,6 +5815,113 @@ export type AgendasLocationsUpdateResponses = {
 };
 
 export type AgendasLocationsUpdateResponse = AgendasLocationsUpdateResponses[keyof AgendasLocationsUpdateResponses];
+
+export type AgendasMembersListData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: {
+        /**
+         * Opaque pagination cursor returned in `pagination.after` of the previous page. Omit it to fetch the first page.
+         *
+         */
+        after?: string;
+        /**
+         * Maximum number of items to return per page. An out-of-range or non-integer value is rejected with `400`, never clamped; use the `after` cursor to page further.
+         *
+         */
+        limit?: number;
+        /**
+         * Restrict to the members holding one of these roles. Repeat the parameter for multiple values.
+         *
+         */
+        role?: Array<MemberRole>;
+        /**
+         * Restrict to the members with this status.
+         */
+        status?: MemberStatus;
+    };
+    url: '/agendas/{agendaUid}/members';
+};
+
+export type AgendasMembersListErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type AgendasMembersListError = AgendasMembersListErrors[keyof AgendasMembersListErrors];
+
+export type AgendasMembersListResponses = {
+    /**
+     * A page of the agenda's members.
+     */
+    200: MemberList;
+};
+
+export type AgendasMembersListResponse = AgendasMembersListResponses[keyof AgendasMembersListResponses];
+
+export type AgendasMembersGetData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+        /**
+         * The member's `id`.
+         */
+        memberId: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/{memberId}';
+};
+
+export type AgendasMembersGetErrors = {
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type AgendasMembersGetError = AgendasMembersGetErrors[keyof AgendasMembersGetErrors];
+
+export type AgendasMembersGetResponses = {
+    /**
+     * The member.
+     */
+    200: Member;
+};
+
+export type AgendasMembersGetResponse = AgendasMembersGetResponses[keyof AgendasMembersGetResponses];
 
 export type KeysVerifyData = {
     body: {

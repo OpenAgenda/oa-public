@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useIntl } from 'react-intl';
 import { Field, useField, useForm } from 'react-final-form';
 import { OnChange } from 'react-final-form-listeners';
+import { components as selectComponents } from 'react-select';
 import ReactSelectField from '@openagenda/react-shared/components/ReactSelectField';
+import AppliedValuesContext from '../contexts/AppliedValuesContext.js';
 import messages from '../messages/sort.js';
 
 const { defaultStyles: defaultReactSelectStyles } = ReactSelectField;
@@ -12,7 +21,7 @@ const stateSelectStyles = {
   container: (provided) => ({
     ...provided,
     display: 'inline-block',
-    width: '180px',
+    minWidth: '180px',
   }),
   control: (provided, state) => ({
     ...defaultReactSelectStyles.control(provided, state),
@@ -59,6 +68,50 @@ const optionMessages = {
   'updatedAt.asc': messages.leastRecentlyUpdated,
 };
 
+// Lays every label the closed select can show, invisible, in the cell of the
+// value: the select is as wide as the widest of them, whichever is selected
+// and whether a search offers relevance or not.
+function ValueContainer({ children, ...props }) {
+  return (
+    <selectComponents.ValueContainer {...props}>
+      {children}
+      {props.selectProps.sizingLabels?.map((sizingLabel) => (
+        <span
+          key={sizingLabel}
+          aria-hidden
+          style={{
+            gridArea: '1 / 1 / 2 / 3',
+            height: 0,
+            margin: '0 2px',
+            overflow: 'hidden',
+            visibility: 'hidden',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {sizingLabel}
+        </span>
+      ))}
+    </selectComponents.ValueContainer>
+  );
+}
+
+// shown with nothing to offer. react-select points `aria-describedby` at its
+// id: the id goes to an empty element, as the select's name already says
+// "Sort by", and the reference stays valid.
+function Placeholder({ innerProps, children, ...props }) {
+  return (
+    <selectComponents.Placeholder
+      {...props}
+      innerProps={{ ...innerProps, id: undefined }}
+    >
+      {children}
+      <span id={innerProps?.id} />
+    </selectComponents.Placeholder>
+  );
+}
+
+const selectComponentsOverrides = { ValueContainer, Placeholder };
+
 // what a public listing wants, with a single chronological order so the
 // closed select never shows two orders under the same short label; the agenda
 // admin passes its own
@@ -83,10 +136,23 @@ export default function Sort({
   // accessible name of the select, a translated "Sort by" by default; `false`
   // when the page names it with its own <label>
   label = undefined,
+  // merged over the component that sizes the select
+  components = undefined,
+  // as wide as the longest label it can show, whichever is selected; `false`
+  // lets the select follow the selected label, e.g. styled as a link
+  sizeToLabels = true,
   ...rest
 }) {
   const intl = useIntl();
   const form = useForm();
+
+  const mergedComponents = useMemo(() => {
+    const own = sizeToLabels
+      ? selectComponentsOverrides
+      : { Placeholder: selectComponentsOverrides.Placeholder };
+
+    return components ? { ...own, ...components } : own;
+  }, [components, sizeToLabels]);
 
   const mergedStyles = useMemo(
     () => (styles ? { ...stateSelectStyles, ...styles } : stateSelectStyles),
@@ -160,26 +226,80 @@ export default function Sort({
     [descriptions, intl, labels, shortLabels],
   );
 
+  // A sort the select does not offer, from the page's URL, is shown under
+  // its label: it joins the sizing for good, so that picking an offered order
+  // afterwards does not narrow the select.
+  const {
+    input: { value: shownSort },
+  } = useField('sort', { subscription: { value: true } });
+  const [foreignSorts, setForeignSorts] = useState(() => {
+    const initialSort = form.getState().values.sort;
+    return typeof initialSort === 'string' && !options.includes(initialSort)
+      ? [initialSort]
+      : [];
+  });
+
+  useEffect(() => {
+    if (
+      // a query such as ?sort[a]=b gives an object, which has no label
+      typeof shownSort === 'string'
+      && shownSort
+      && !options.includes(shownSort)
+      && !foreignSorts.includes(shownSort)
+    ) {
+      setForeignSorts((previous) => [...previous, shownSort]);
+    }
+  }, [foreignSorts, options, shownSort]);
+
+  // relevance included: the width must not change when a search adds it
+  const sizingLabels = useMemo(
+    () => [
+      ...new Set([
+        ...options
+          .filter((value) => optionMessages[value])
+          .map((value) => formatOptionLabel({ value }, { context: 'value' })),
+        ...foreignSorts.map((value) =>
+          formatOptionLabel({ value, label: value }, { context: 'value' })),
+      ]),
+    ],
+    [foreignSorts, formatOptionLabel, options],
+  );
+
   const userSortRef = useRef(userSort);
   userSortRef.current = userSort;
+
+  // with manual submit, the provider keeps the applied values and the order
+  // applied before relevance
+  const applied = useContext(AppliedValuesContext);
+  const appliedRef = useRef(applied);
+  appliedRef.current = applied;
+
   const hasRelevanceRef = useRef(hasRelevance);
   hasRelevanceRef.current = hasRelevance;
 
   // Switch to relevance when the visitor types a search, and back when they
-  // clear it. A field subscriber runs before the provider's automatic submit
-  // resets the form, so `dirty` still tells a typed search from one the form
-  // was reset to (back/forward, a link), which comes with its own sort.
+  // clear it. A search the form is reset to (back/forward, a link, a reset
+  // the page makes) comes with its own sort, and so do the applied values
+  // the provider realigns the form on. Not `dirty`: with manual submit the
+  // form is never reset, and a search cleared back to the initial one is not
+  // dirty, yet the visitor cleared it. In automatic mode, a field subscriber
+  // runs before the provider's submit resets the form.
   useEffect(() => {
-    let previous;
+    let previous = form.getState().values.search;
 
     return form.registerField(
       'search',
-      ({ value, dirty }) => {
+      ({ value }) => {
         const wasSet = Boolean(previous);
         const isSet = Boolean(value);
         previous = value;
 
-        if (!hasRelevanceRef.current || !dirty || wasSet === isSet) {
+        if (
+          !hasRelevanceRef.current
+          || wasSet === isSet
+          || form.isResetting?.()
+          || appliedRef.current?.isApplying()
+        ) {
           return;
         }
 
@@ -191,35 +311,41 @@ export default function Sort({
           }
           form.change('sort', 'score');
         } else if (sort === 'score') {
-          form.change('sort', userSortRef.current || undefined);
+          // relevance applied: the order applied before it, as when the
+          // search badge goes
+          const back = appliedRef.current?.values.sort === 'score'
+            ? appliedRef.current.sortBeforeRelevance()
+            : userSortRef.current;
+          form.change('sort', back || undefined);
         }
       },
-      { value: true, dirty: true },
+      { value: true },
     );
   }, [form]);
 
   return (
     <>
-      {/* a menu with a single choice has nothing to offer: hidden until a
-          search adds relevance */}
-      {orderOptions.length > 1 ? (
-        <ReactSelectField
-          Field={Field}
-          name="sort"
-          options={orderOptions}
-          styles={mergedStyles}
-          isSearchable={false}
-          isClearable={false}
-          defaultValue={shownDefault}
-          formatOptionLabel={formatOptionLabel}
-          aria-label={
-            label === false
-              ? undefined
-              : (label ?? intl.formatMessage(messages.sortBy))
-          }
-          {...rest}
-        />
-      ) : null}
+      <ReactSelectField
+        Field={Field}
+        name="sort"
+        options={orderOptions}
+        styles={mergedStyles}
+        isSearchable={false}
+        isClearable={false}
+        defaultValue={shownDefault}
+        formatOptionLabel={formatOptionLabel}
+        components={mergedComponents}
+        sizingLabels={sizingLabels}
+        // with nothing to offer, the select stays in place, named and idle
+        placeholder={intl.formatMessage(messages.sortBy)}
+        aria-label={
+          label === false
+            ? undefined
+            : (label ?? intl.formatMessage(messages.sortBy))
+        }
+        {...rest}
+        isDisabled={rest.isDisabled || !orderOptions.length}
+      />
       <OnChange name="sort">
         {(value) => {
           // picked by the visitor or set by the page's URL alike

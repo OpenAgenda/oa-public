@@ -44,7 +44,7 @@ import { checkContract, contractWarning, formatFindings } from './compat.js';
  * @property {boolean} required
  * @property {unknown[]} [enum]        Inline enum (a $ref'd one keeps its component name).
  * @property {Record<string, string>} [enumDescriptions]
- * @property {string} [pattern]       Regex a non-free-form string must match (`Timing.id`).
+ * @property {string} [pattern]       Regex a non-free-form string must match (`TimingInput.id`).
  * @property {Field[]} [fields]        An inline (unnamed) object's own fields.
  *
  * @typedef {object} ResponseShape
@@ -271,7 +271,7 @@ function topLevelFields(schema, ancestors = new Set()) {
     // Same case as a patterned parameter, one level down: a `pattern` says the
     // string is NOT free-form, and the type alone lets a caller invent a value
     // the API answers 422 to. It matters more here than on a filter, because
-    // these fields travel in a request body - `Timing.id` is six Crockford
+    // these fields travel in a request body - `TimingInput.id` is six Crockford
     // base32 characters and rides in six event writes.
     if (s.pattern) field.pattern = s.pattern;
     let inline;

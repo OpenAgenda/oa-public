@@ -45,6 +45,18 @@ function renderSort(sortProps = {}, initialValues = {}) {
   };
 }
 
+// what the closed select shows
+const shownValue = (root = document.body) =>
+  root.querySelector('[class*="singleValue"]')?.textContent;
+
+// the labels the select is sized to
+const sizingLabels = (container) =>
+  [
+    ...container.querySelectorAll(
+      'span[aria-hidden][style*="visibility: hidden"]',
+    ),
+  ].map((el) => el.textContent);
+
 // the label of each menu option, without its detail line
 const optionLabels = (container) =>
   [...container.querySelectorAll('[id*="-option-"]')].map(
@@ -53,10 +65,97 @@ const optionLabels = (container) =>
   );
 
 describe('Sort', () => {
-  test('hides a menu with a single choice, as the defaults are without a search', () => {
-    const { container } = renderSort();
+  test('shows the select with a single choice, as the defaults are without a search', () => {
+    const { container, openMenu } = renderSort();
 
-    expect(container.querySelector('input')).toBeNull();
+    openMenu();
+
+    expect(optionLabels(container)).toEqual([
+      'Featured first, chronological (last date)',
+    ]);
+  });
+
+  test('sizes the select to every label it can show, relevance included', () => {
+    const { container, change } = renderSort({
+      options: ['lastTimingWithFeatured.asc', 'updatedAt.desc', 'score'],
+      shortLabels: { 'updatedAt.desc': 'Latest' },
+    });
+    const expected = ['Chronological', 'Latest', 'Relevance'];
+
+    expect(sizingLabels(container)).toEqual(expected);
+
+    change('search', 'concert');
+    change('sort', 'updatedAt.desc');
+
+    expect(sizingLabels(container)).toEqual(expected);
+  });
+
+  test('keeps a sort it does not offer in the sizing once shown', () => {
+    const { container, change } = renderSort({}, { sort: 'updatedAt.asc' });
+
+    expect(shownValue()).toBe('Oldest updates');
+    expect(sizingLabels(container)).toEqual([
+      'Chronological',
+      'Relevance',
+      'Oldest updates',
+    ]);
+
+    change('sort', 'lastTimingWithFeatured.asc');
+
+    expect(sizingLabels(container)).toEqual([
+      'Chronological',
+      'Relevance',
+      'Oldest updates',
+    ]);
+  });
+
+  test('keeps its sizing when the page passes its own components', () => {
+    const DropdownIndicator = () => <span className="page-indicator" />;
+    const { container } = renderSort({
+      options: ['lastTimingWithFeatured.asc', 'updatedAt.desc'],
+      components: { DropdownIndicator },
+    });
+
+    expect(container.querySelector('.page-indicator')).toBeTruthy();
+    expect(sizingLabels(container)).toEqual([
+      'Chronological',
+      'Recently updated',
+    ]);
+  });
+
+  test('follows the selected label with sizeToLabels false', () => {
+    const { container } = renderSort({
+      options: ['lastTimingWithFeatured.asc', 'updatedAt.desc'],
+      sizeToLabels: false,
+    });
+
+    expect(shownValue()).toBe('Chronological');
+    expect(sizingLabels(container)).toEqual([]);
+  });
+
+  test('stays in place, named and disabled, with nothing to offer', () => {
+    const { container } = renderSort({ options: ['score'] });
+
+    expect(container.textContent).toContain('Sort by');
+    expect(container.textContent).not.toContain('Select...');
+    expect(container.querySelector('input').disabled).toBe(true);
+    // named once: the placeholder is not its description too
+    const input = container.querySelector('input');
+    const describedBy = input.getAttribute('aria-describedby') ?? '';
+    describedBy
+      .split(' ')
+      .filter(Boolean)
+      .forEach((id) => {
+        // and no reference to an element that does not exist
+        expect(document.getElementById(id)).not.toBeNull();
+        expect(document.getElementById(id).textContent).not.toBe('Sort by');
+      });
+  });
+
+  test('survives a sort from the URL that is not a string', () => {
+    const { container } = renderSort({}, { sort: { a: 'b' } });
+
+    expect(container.querySelector('input')).not.toBeNull();
   });
 
   test('offers relevance only while a search is typed', () => {
@@ -97,8 +196,7 @@ describe('Sort', () => {
       defaultValue: 'updatedAt.desc',
     });
 
-    expect(screen.getByText('Chronological')).toBeTruthy();
-    expect(screen.queryByText('Recently updated')).toBeNull();
+    expect(shownValue()).toBe('Chronological');
   });
 
   test('shows the sort of the initial query', () => {
@@ -107,7 +205,7 @@ describe('Sort', () => {
       { sort: 'updatedAt.desc' },
     );
 
-    expect(screen.getByText('Recently updated')).toBeTruthy();
+    expect(shownValue()).toBe('Recently updated');
   });
 
   test('names an initial sort the select does not offer', () => {
@@ -116,8 +214,7 @@ describe('Sort', () => {
       { sort: 'timings.asc' },
     );
 
-    expect(screen.getByText('Chronological')).toBeTruthy();
-    expect(screen.queryByText('timings.asc')).toBeNull();
+    expect(shownValue()).toBe('Chronological');
   });
 
   test('shows a detail line under each option in the menu only', () => {
@@ -157,7 +254,7 @@ describe('Sort', () => {
       shortLabels: { 'lastTimingWithFeatured.asc': 'Chronological' },
     });
 
-    expect(screen.getByText('Chronological')).toBeTruthy();
+    expect(shownValue()).toBe('Chronological');
 
     openMenu();
 
@@ -200,8 +297,7 @@ describe('Sort', () => {
       labels: { 'lastTimingWithFeatured.asc': 'Public view' },
     });
 
-    expect(screen.getByText('Public view')).toBeTruthy();
-    expect(screen.queryByText('Chronological')).toBeNull();
+    expect(shownValue()).toBe('Public view');
   });
 
   test('takes label overrides', () => {
@@ -210,7 +306,7 @@ describe('Sort', () => {
       labels: { 'lastTimingWithFeatured.asc': 'Public view' },
     });
 
-    expect(screen.getByText('Public view')).toBeTruthy();
+    expect(shownValue()).toBe('Public view');
   });
 
   test('switches to relevance on a first search, and back when it is cleared', () => {
@@ -291,7 +387,7 @@ describe('sort widget', () => {
     expect(
       within(anchor).getByRole('combobox', { name: 'Order the events' }),
     ).toBeTruthy();
-    expect(within(anchor).getByText('Chronological')).toBeTruthy();
+    expect(shownValue(anchor)).toBe('Chronological');
 
     anchor.remove();
   });

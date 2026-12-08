@@ -509,13 +509,13 @@ describe('loadConfig', () => {
       });
       // openid/offline_access are the manual OIDC pair; the rest is every
       // oauth2 scope the bundled contract's operations require, sorted. A
-      // declared-but-unused scope (agendas:write, members:* today) is
+      // declared-but-unused scope (agendas:write, members:write today) is
       // deliberately NOT advertised; a scope shipping with a new endpoint
       // appears here without a code change: this assertion is the canary that
       // the list moved (events:write arrived with the v3 event writes,
       // media:write with the uploads, locations:write with the location
       // writes, geocoding:use with the geocoding, events:transverse with the
-      // search across agendas).
+      // search across agendas, members:read with the members read).
       expect(cfg.oauth.scopesSupported).toEqual([
         'openid',
         'offline_access',
@@ -528,6 +528,7 @@ describe('loadConfig', () => {
         'locations:write',
         'me:read',
         'media:write',
+        'members:read',
       ]);
     });
 

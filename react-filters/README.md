@@ -12,6 +12,7 @@ Table of contents:
 - [Styles](#styles)
 - [Available filters](#filters)
 - [Widgets](#widgets)
+- [Manual submit](#manual-submit)
 - [Accessibility](#accessibility)
 
 ## Principles
@@ -24,7 +25,7 @@ Configuration is provided to the controller through a `window.oa` object that mu
     <!-- after your own framework stylesheet, see Styles below -->
     <link
       rel="stylesheet"
-      href="https://unpkg.com/@openagenda/react-filters@3.0.0/dist/style.css"
+      href="https://unpkg.com/@openagenda/react-filters@3/dist/style.css"
     />
   </head>
   <body>
@@ -33,12 +34,12 @@ Configuration is provided to the controller through a `window.oa` object that mu
       window.oa = {
         res: '/events',
         locale: 'fr',
-        onLoad: () => {}, // ...
-        onFilterChange: (), // ...
+        onLoad: (values, aggregations, ref, form) => {}, // ...
+        onFilterChange: (values, aggregations, ref, form) => {}, // ...
         // ...
       };
     </script>
-    <script src="https://unpkg.com/@openagenda/react-filters@3.0.0/dist/main.js"></script>
+    <script src="https://unpkg.com/@openagenda/react-filters@3/dist/main.js"></script>
   </body>
 </html>
 ```
@@ -49,7 +50,7 @@ If you need to use this library outside of the context of a plugin, see the cont
 
 ### Controller options
 
-This are loaded through the `window.oa` object.
+These are loaded through the `window.oa` object.
 
 - **res**: The path where the controller will retrieve aggregated data to populate the filters with
 - **locale**: The locale in which the filters should be loaded
@@ -65,16 +66,27 @@ This are loaded through the `window.oa` object.
 - **apiClient**: An optional axios instance. Useful for tests.
 - **ref**: A React ref. Useful if the controller is to be used with the `FilterManager` component (not documented). See `React.createRef()` or `React.useRef()`
 
+### Callback arguments
+
+`onLoad` and `onFilterChange` are both called as `(values, aggregations, ref, form)`:
+
+- **values**: The filter values: the initial `query` for `onLoad`, the submitted values for `onFilterChange`. They take the shape of an OpenAgenda events query.
+- **aggregations**: The aggregations the filters on the page need, to be requested along with the events.
+- **ref**: The controller, to be updated once the events are loaded:
+  - `updateFiltersAndWidgets(values, result)` refreshes the filter options and the widgets from the `aggregations` and `total` of `result`.
+  - `updateLocation(values)` writes the values in the URL query string.
+- **form**: The [final-form](https://final-form.org/docs/final-form/types/FormApi) instance holding the filters. In [manual submit](#manual-submit) mode, `form.submit()` applies the pending values.
+
 ## Styles
 
 **Since 3.0.0**, the library ships its rules as a stylesheet you load yourself. Earlier versions injected them at runtime, so nothing had to be loaded — an integration upgrading from 2.x renders unstyled filters until the stylesheet is added.
 
-When the library is loaded through a `<script>` tag, add the matching `<link>`:
+When the library is loaded through a `<script>` tag, add the matching `<link>`, from the same version as the script:
 
 ```html
 <link
   rel="stylesheet"
-  href="https://unpkg.com/@openagenda/react-filters@3.0.0/dist/style.css"
+  href="https://unpkg.com/@openagenda/react-filters@3/dist/style.css"
 />
 ```
 
@@ -213,7 +225,7 @@ A select that sets the order of the event list. Its value is the `sort` key of t
 Parameters are:
 
 - **name**: 'sort'.
-- **options**: Optional. The orders offered, listed in the order given. Defaults to `["lastTimingWithFeatured.asc", "score"]`. Offer a single chronological order: their short labels are the same. The select is hidden while it has a single choice, as with the defaults until a search adds relevance. Values outside the list below are ignored.
+- **options**: Optional. The orders offered, listed in the order given. Defaults to `["lastTimingWithFeatured.asc", "score"]`. Offer a single chronological order: their short labels are the same. Values outside the list below are ignored.
 - **defaultValue**: Optional. The order shown while the visitor has not picked one. Falls back to the first option when missing or not among the options.
 - **labels**: Optional. Per-value label overrides, ex `{"lastTimingWithFeatured.asc":"Upcoming"}`. The label is what the menu lists. The closed select shows it too when the page sets it, else the default short label. Without it, each order is labelled by what it does, in the controller locale.
 - **label**: Optional. Accessible name of the select, read by screen readers. Defaults to "Sort by", translated. The select shows no visible label: set this when the page around it gives the list a more specific name.
@@ -234,27 +246,68 @@ The available orders:
 
 `timings` orders events by their next date, `lastTiming` by their last one. The `WithFeatured` variants list featured events first.
 
+The select is at least 180px wide, and as wide as the longest label it can show closed, `score` included, as well as an order from the page's URL that it does not offer: its width does not change with the order picked, nor when a search adds relevance. Used as a React component, `sizeToLabels={false}` lets it follow the selected label instead, e.g. for a select styled as a link. It is always shown: with no order to offer (only `score` and no search, or only unknown values), it stays in place, disabled, showing "Sort by".
+
 `score` is only listed while a search is typed, since relevance ranks against it. When it is among the options, typing a search switches the order to relevance, and clearing the search brings back the order picked before.
 
 The widget starts on the `sort` of the initial `query`, so a link carrying an order shows it and keeps it through later filter changes. An order the widget does not offer is still shown, under its label. Without one, the values passed to `onFilterChange` carry no `sort` until the visitor picks an order: the page should then request the events in the order given as `defaultValue`.
 
-## Accessibility
+## Manual submit
 
-### Total widget: `role="status"`
+With `manualSubmit`, a visitor can change the filters without the list following, so that nothing reloads until they ask for it. Between a change and the next submit, the filters show one selection while the list, the total, the active filters and the URL still show the one last applied: the filters are **pending**.
 
-Add `role="status"` on the container `div` of the `total` widget so that screen readers announce the updated count when filters change:
+**Since 3.1.0.**
+
+### Submitting
+
+react-filters does not render a submit button: the page provides one and calls `form.submit()`, which calls `onFilterChange` with the values held by the filters. Place the filters and the button in a form, and submit from its `submit` event, set up in `onLoad`:
 
 ```html
-<div role="status" data-oa-widget="total" data-oa-widget-params="..."></div>
+<form id="filters-form">
+  <div data-oa-filter="search" data-oa-filter-params='{"name":"search"}'></div>
+  <div data-oa-filter="city" data-oa-filter-params='{"name":"city"}'></div>
+  <button type="submit">Search</button>
+</form>
+
+<script>
+  window.oa = {
+    // ...
+    manualSubmit: true,
+    onLoad: (values, aggregations, ref, form) => {
+      document
+        .getElementById('filters-form')
+        .addEventListener('submit', (event) => {
+          event.preventDefault();
+          form.submit();
+        });
+    },
+  };
+</script>
 ```
 
-This makes the element a live region (`aria-live="polite"` is implicit), so assistive technologies will announce the new total without interrupting the user.
+The listener also catches Enter in the search field. **Do not leave it out**: without it, Enter can make the browser submit the form itself and leave the page.
 
-### Manual submit
+### The search field
 
-With `manualSubmit`, a visitor can change the filters without the list following, so that nothing reloads until they ask for it. Between a change and the next submit, the filters show one selection while the list, the total and the URL still show the one last applied: the filters are **pending**.
+In this mode the search text is held by the form like any other filter: typing makes the filters pending, and the page's submit applies the text as it stands, without waiting for a pause in typing. `manualSearch` changes nothing here, since the whole form already waits for the submit. With `displayReset`, the field's button searches until the text is applied, and only then turns into a reset button.
 
-`onPendingChange(pending, values)` reports that state so the page can say so:
+### Active filters
+
+The active filters describe the list, so they show the applied values, not the pending ones: they change on a submit. Removing a value from them applies that removal at once, alone: `onFilterChange` is called with the applied values minus that one, and the visitor's other pending changes stay pending. The filter the value comes from realigns on the list: it shows the applied values, and the visitor's pending changes on it are dropped. Relevance is never applied without a search: removing the search, from the active filters or by clearing the field and submitting, brings back the order applied before relevance, and the select shows it.
+
+`ActiveFilters` gets this from `AppliedValuesForm`, which is exported: a page that builds its own active filters with `useActiveFilters` and the `*.Preview` components wraps them in it to read the applied values, and to apply a value changed there. Its form's `submit()` and `getSubmittedValues()` are those of the main form, and its `reset()`, `initialize()` and `restart()` apply the values they bring, so a "clear all" button can call `reset({})`. In automatic mode it renders its children as they are.
+
+The applied values change on a submit and on a change made in `AppliedValuesForm`. A page that resets the main form itself (`getForm().reset()`) should submit afterwards: until then, the active filters keep showing the list as it was.
+
+```jsx
+<AppliedValuesForm>
+  <MyActiveFilters />
+</AppliedValuesForm>
+```
+
+### Pending state
+
+`onPendingChange(pending, values)` reports whether the filters are pending, so the page can say so:
 
 - `pending` is `true` when the filter values differ from the applied ones, `false` when they match again, whether the visitor submitted or undid their changes. The applied values are those of the last submit, or the initial `query` before any submit.
 - It is called on transitions only, never twice in a row with the same `pending`, so it does not follow every keystroke in the search field. It is not called at load, where the filters are not pending.
@@ -282,6 +335,18 @@ react-filters does not render the list, the total or the submit button, so the p
   };
 </script>
 ```
+
+## Accessibility
+
+### Total widget: `role="status"`
+
+Add `role="status"` on the container `div` of the `total` widget so that screen readers announce the updated count when filters change:
+
+```html
+<div role="status" data-oa-widget="total" data-oa-widget-params="..."></div>
+```
+
+This makes the element a live region (`aria-live="polite"` is implicit), so assistive technologies will announce the new total without interrupting the user.
 
 ### Timings: `simpleDateRange` type
 
