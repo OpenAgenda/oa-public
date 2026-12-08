@@ -228,8 +228,7 @@ checkResponses(doc?.components?.responses, '#/components/responses');
 //   - every property the write shape declares exists on the read shape with
 //     the same constraints;
 //   - the read shape declares nothing more than its `readOnly` list: keys
-//     only a read computes: the row's `bookingUrl` (lot D2), the per-date
-//     booking page the read joins onto it.
+//     only a read computes. Empty today; lot D2 adds `bookingUrl` to the row.
 //   - a read shape never references a write twin, and a write shape never
 //     references the read twin of a pair (the one reference that differs,
 //     named alike for the comparison above).
@@ -238,7 +237,7 @@ const TWINS = [
   {
     read: 'TimingAvailability',
     written: 'TimingAvailabilityInput',
-    readOnly: ['bookingUrl'],
+    readOnly: [],
   },
 ];
 const twinRef = (name) => `#/components/schemas/${name}`;

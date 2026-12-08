@@ -1,5 +1,4 @@
 import _ from 'lodash';
-import { scriptPath as liveReloadScriptPath } from '../dev/liveReload.js';
 
 function middleware(options, req, res, next) {
   const { mainScript, iframable } = {
@@ -35,7 +34,7 @@ function middleware(options, req, res, next) {
 
   if (process.env.NODE_ENV === 'development') {
     // bottomScripts.push(`${req.app.locals.assetsRoot}/dev.js`);
-    bottomScripts.push(liveReloadScriptPath);
+    bottomScripts.push(process.env.BROWSER_REFRESH_URL);
   }
 
   req.data = _.assign(req.data || {}, {
