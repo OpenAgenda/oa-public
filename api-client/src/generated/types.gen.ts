@@ -692,7 +692,7 @@ export type FormSchemaField = {
      */
     fieldType?: string;
     /**
-     * Present, as an empty list, on a translated field: its value is given per language, as `{ "fr": "Concert" }`.
+     * Present, as an empty list, on a translated field, whose value is keyed by language: `{ "fr": "Concert" }`, or `{ "fr": ["jazz", "rock"] }` for `keywords`.
      *
      */
     languages?: Array<string>;
