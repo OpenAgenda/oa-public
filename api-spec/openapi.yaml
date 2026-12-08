@@ -5314,6 +5314,13 @@ components:
           description: >
             Field kind, which sets the shape of the value (e.g. `text`,
             `radio`, `number`, `image`).
+        languages:
+          type: array
+          items:
+            type: string
+          description: >
+            Present, as an empty list, on a translated field: its value is
+            given per language, as `{ "fr": "Concert" }`.
         type:
           type: string
           description: >
@@ -6579,8 +6586,9 @@ components:
         Agenda-specific additional fields. The available keys and the shape of
         each value are defined by the agenda's event form schema
         (`GET /agendas/{agendaUid}/events/schema`): each value follows its
-        field's `fieldType`. On a write, a key the schema does not declare
-        answers `422`.
+        field's `fieldType`, as a text per language (`{ "fr": "Concert" }`)
+        when the field carries `languages`. On a write, a key the schema does
+        not declare, or a translated value sent as a plain text, answers `422`.
 
 
         A `file`/`image` field is set by reference, like the native image:
