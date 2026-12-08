@@ -672,17 +672,6 @@ export type EventFormSchema = {
 };
 
 /**
- * The member form of an agenda, as the caller reads it.
- */
-export type MemberFormSchema = {
-    /**
-     * The fields of the form readable at the caller's access level: the contact fields and the agenda's own (`path` under `additionalFields`).
-     *
-     */
-    fields: Array<FormSchemaField>;
-};
-
-/**
  * A form field descriptor. Two kinds share the array: **data field descriptors** (carrying `field` and the `path` of its value) and **section separators** (`type: 'section'`, no `field` - structure the form into titled groups). Descriptors may carry keys beyond those listed below.
  *
  */
@@ -693,7 +682,7 @@ export type FormSchemaField = {
      */
     field?: string;
     /**
-     * Where the field's value lives on the event or the member the form describes, as a dotted path: `additionalFields.<field>` for an additional field, the field name itself for a native one. Absent on section separators.
+     * Where the field's value lives on an event, as a dotted path: `additionalFields.<field>` for an additional field, the field name itself for a native one. Absent on section separators.
      *
      */
     path?: string;
@@ -820,56 +809,6 @@ export type MeAgendaItemDetailed = {
 };
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
- *
- */
-export type MeAgenda = {
-    readonly uid: number;
-    readonly slug: string;
-    title: string | null;
-    description: string | null;
-    image: Image | null;
-    official: boolean;
-    private: boolean;
-    role: MemberRole;
-    createdAt: string | null;
-    network: AgendaNetworkRef;
-    locationSet: AgendaLocationSetRef;
-    member: MeMember;
-};
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
- *
- */
-export type MeMember = {
-    /**
-     * The record's id among the agenda's members.
-     */
-    readonly id: number;
-    userUid: number;
-    role: MemberRole;
-    status: MemberStatus;
-    name: string | null;
-    email: string | null;
-    phone: string | null;
-    organization: string | null;
-    position: string | null;
-    /**
-     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
-     *
-     */
-    valid: boolean;
-    /**
-     * Events the user contributed to the agenda, archived ones included.
-     *
-     */
-    eventCount: number;
-    readonly createdAt: string;
-    readonly updatedAt: string;
-};
-
-/**
  * A group of agendas.
  */
 export type Network = {
@@ -901,13 +840,6 @@ export type Member = {
     phone: string | null;
     organization: string | null;
     position: string | null;
-    /**
-     * The member's answers to the agenda's member form, by field name: those of the fields the caller may read, as stored (a choice gives the `id` of its option). `null` for an invitation.
-     *
-     */
-    additionalFields: {
-        [key: string]: unknown;
-    } | null;
     /**
      * Events the member contributed to the agenda, archived ones included.
      *
@@ -941,13 +873,6 @@ export type MemberPatch = {
     phone?: string | null;
     organization?: string | null;
     position?: string | null;
-    /**
-     * Answers to the agenda's member form, by field name, each in the shape its field's `fieldType` sets (a choice takes the `id` of its option). A name that is no question of the form, a field the caller's role may not write and an answer for an invitation are refused with `422`. The answers belong to the member's account: the agendas that share the form share them.
-     *
-     */
-    additionalFields?: {
-        [key: string]: unknown;
-    };
 };
 
 /**
@@ -969,9 +894,38 @@ export type MeAgendaList = {
 };
 
 /**
- * One occurrence of an event.
+ * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
+ *
  */
 export type Timing = {
+    begin: string;
+    end: string;
+    /**
+     * Stable identifier of this occurrence, kept across writes so a link to a single date keeps working when the event is edited. Absent (rather than `null`) when none has been assigned. The server never moves a stored `id` to another occurrence; an occurrence it cannot match to a stored one receives a fresh `id`. How a write names or keeps it is described on `TimingInput.id`.
+     *
+     */
+    id?: string;
+    /**
+     * The key the writer gave this occurrence, served as stored and opaque to OpenAgenda. How a write uses it to keep an occurrence's `id` is described on `TimingInput.sourceRef`.
+     *
+     */
+    sourceRef?: string;
+    /**
+     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Absent on an occurrence that never received any; `[]` is a value the field can hold, since an empty array sent with an occurrence the event does not have yet is stored and served as such.
+     *
+     * EACH ROW IS SERVED RESOLVED, as of the moment of the read: see `TimingAvailability`. How rows are written - by the availability endpoint, or seeded by an ordinary event write - is described on `TimingInput.availability`, where a row is the provider's raw word.
+     *
+     * SERVED IN `timings[]` ONLY, and an earlier wording of this paragraph promised more: `firstTiming` / `lastTiming` / `nextTiming` copy the occurrence, and that copy used to carry the rows. It carried them AS SYNCED — nothing resolves a compact copy, and a compact listing does not even load the catalogue a sale window would be read from. Serving them there contradicted the rule stated above, that a row is served resolved or not at all, so the copies no longer carry the field. Read `timings[]` for inventory.
+     *
+     */
+    availability?: Array<TimingAvailability>;
+};
+
+/**
+ * One occurrence of an event, as WRITTEN. A read serves it as `Timing`, with its inventory rows resolved.
+ *
+ */
+export type TimingInput = {
     begin: string;
     end: string;
     /**
@@ -985,7 +939,7 @@ export type Timing = {
      */
     sourceRef?: string;
     /**
-     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Absent on an occurrence that never received any; `[]` is a value the field can hold, since an empty array sent with an occurrence the event does not have yet is stored and served as such.
+     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Leave it out to keep an occurrence's stored rows (see below); `[]` sent with an occurrence the event does not have yet is stored as such.
      * WRITTEN BY THE AVAILABILITY ENDPOINT. An ordinary event write can only SEED it, on an occurrence the event does not have yet — see below — and never change, remove or clear a row of one it already has.
      * That endpoint is NOT part of this contract: it is `PATCH /v2/agendas/{agendaUid}/events/{eventUid}/availability`, on the v2 API, and this document declares no path for it, so a client generated from this spec cannot reach it and has to call it directly.
      * Its body is keyed by OCCURRENCE first and by provider second — `{ "<timing id>": { "<provider>": { … } } }` — and `null` in place of a row removes that provider from that occurrence. A body keyed by provider alone names no occurrence.
@@ -999,10 +953,9 @@ export type Timing = {
      * The reason is that such a write cannot be told apart from the inventory it merely transports: a connector writes between the moment a client reads an event and the moment its save arrives, so a row absent from that save may be one the client never saw rather than one it means to drop. The endpoint writes under a compare-and-swap and has no such ambiguity.
      * A CLIENT SHOULD THEREFORE OMIT THE FIELD when saving an event it has just read: an occurrence whose entry does not mention `availability` keeps its stored rows. Omitting the FIELD is safe; omitting the OCCURRENCE is not — a timings write is a full replacement, and an occurrence no incoming entry claims is deleted along with its inventory. Sending the rows back is not merely useless, it is what pushes a read-modify-write past the 100 kB body limit of the ordinary event routes: measured, a payload crosses it at about 500 occurrences carrying one row each, or 300 carrying two.
      * AN OCCURRENCE THE EVENT DOES NOT HAVE YET is the exception, and the only way an ordinary write stores inventory: it has no stored rows to protect, so the rows sent with it are kept — provided ticketing is enabled on the agenda, which is checked for exactly this case and answers `422` `offers.disabled` otherwise. An event can thus be created with its inventory in a single call.
-     * SERVED IN `timings[]` ONLY, and an earlier wording of this paragraph promised more: `firstTiming` / `lastTiming` / `nextTiming` copy the occurrence, and that copy used to carry the rows. It carried them AS SYNCED — nothing resolves a compact copy, and a compact listing does not even load the catalogue a sale window would be read from. Serving them there contradicted the rule stated above, that a row is served resolved or not at all, so the copies no longer carry the field. Read `timings[]` for inventory.
      *
      */
-    availability?: Array<TimingAvailability>;
+    availability?: Array<TimingAvailabilityInput>;
 };
 
 /**
@@ -1012,11 +965,9 @@ export type Timing = {
 export type TicketingProvider = 'billetweb' | 'eventbrite' | 'helloasso' | 'mapado' | 'weezevent' | 'passculture' | 'manual';
 
 /**
- * What one ticketing provider says about one occurrence. THIS SCHEMA IS READ AND WRITTEN, and `status` does not mean the same thing in the two directions.
+ * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
  *
- * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
- *
- * WHAT YOU RECEIVE is that word RESOLVED, as of the moment of the read: the provider's word of `syncedAt`, with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
  *
  * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
  *
@@ -1036,6 +987,45 @@ export type TimingAvailability = {
      */
     status: 'available' | 'limited' | 'soldOut' | 'notYetOnSale' | 'salesClosed' | 'unknown';
     /**
+     * When the connector READ this at the provider, with an explicit offset. A fact about the data, not about the feed: the event's `availabilityUpdatedAt` is set by the write, not by this stamp.
+     *
+     */
+    syncedAt: string;
+    /**
+     * The provider's own key for this occurrence (a session, a stock, a series child). Opaque to OpenAgenda.
+     *
+     */
+    sourceRef?: string;
+    onSaleFrom?: string;
+    /**
+     * At or after `onSaleFrom` when both are set.
+     */
+    onSaleThrough?: string;
+    /**
+     * Provenance of a `salesClosed`, as far as the row can tell: `true` on every row of a cancelled event, and wherever the connector stored `true` - the provider shutting its own channel, or, when a connector stored the flag on another status, a closure the window made later. Absent or `false` otherwise, which covers a sale window that elapsed AND a closure a connector sent without the flag (see `TimingAvailabilityInput`): the two cannot be told apart here. Do not derive a reopening from it - take the status as served; the next read applies the window itself.
+     * SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was stored. A row served `soldOut` - including a full event's rows, where the provider had shut its own channel - `limited`, or `available` because its window reopened, carries no such flag: it would be the provenance of a closure the row does not serve. What was stored is kept in the column, it is what decides a later reopening, and a read that does serve `salesClosed` shows it again.
+     *
+     */
+    closedBySource?: boolean;
+};
+
+/**
+ * What one ticketing provider says about one occurrence, as WRITTEN. A read serves it resolved: see `TimingAvailability`.
+ *
+ * WHAT YOU SEND is the provider's RAW word as of `syncedAt`. Do not apply the sale window to it yourself: send `available` with its bounds and let every read derive the window half from them. A connector that pre-resolves its own window stores a value that is already stale the moment the window moves, and the server re-derives on top of it.
+ *
+ */
+export type TimingAvailabilityInput = {
+    /**
+     * Which ticketing source this row belongs to.
+     */
+    provider: TicketingProvider;
+    /**
+     * The provider's raw word as of `syncedAt`. `mixed` is refused: it is not a provider's word, only the aggregate's, where occurrences may disagree.
+     *
+     */
+    status: 'available' | 'limited' | 'soldOut' | 'notYetOnSale' | 'salesClosed' | 'unknown';
+    /**
      * When the connector READ this at the provider, with an explicit offset. A fact about the data, not about the feed: the event's `availabilityUpdatedAt` is set by the write, not by this stamp. Must not be in the future.
      *
      */
@@ -1051,8 +1041,7 @@ export type TimingAvailability = {
      */
     onSaleThrough?: string;
     /**
-     * Provenance of a `salesClosed`: `true` when something other than the window shut the sale - the provider shutting its own channel, or the event's own `status` being `cancelled` - `false` or absent when only the sale window elapsed. Decides whether a later read may reopen the row on the window alone.
-     * SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was stored. A row served `soldOut` - including a full event's rows, where the provider had shut its own channel - `limited`, or `available` because its window reopened, carries no such flag: it would be the provenance of a closure the row does not serve. What was stored is kept in the column, it is what decides a later reopening, and a read that does serve `salesClosed` shows it again.
+     * Why a `salesClosed` you send is closed, which decides whether a later read may reopen the row on its window alone. Send `true` when the provider shut its own channel: the window never reopens the row. It does not hold back the other half of the window, though: a sale opening still in the future - an `onSaleFrom` on the row, or one derived from the source's `onSaleFromBeforeBegin` - is served `notYetOnSale` until it passes. Send it with `salesClosed` only: stored on another status, it is served as provenance of a closure the window makes later. Send `false` when only the sale window elapsed: a read serves the row `available` again while it is inside its window, which needs an `onSaleThrough` bound - sent on the row, or derived from the source's `onSaleThroughBeforeBegin`; with none, the row stays closed. ABSENT READS AS `true`: a `salesClosed` sent without this flag is never reopened by its window. Simpler still, do not send `salesClosed` for a window closure at all: send the provider's word with its bounds, and every read derives the closure from them. A cancelled event is not yours to write here: a read derives it from the event's own `status`.
      *
      */
     closedBySource?: boolean;
@@ -1169,9 +1158,9 @@ export type OffersAggregate = {
     /**
      * Where to book, one entry per ticketing source that carries a usable URL, in catalogue order. `null` when none does, and on a cancelled event, whose sale no longer exists - the same read also adds no booking link to `registration`, though whatever the organiser stored there is left untouched.
      * The same URLs reach `registration` as `{type: link}` entries, but stripped of their source: that field lists ways to sign up, not a map of ticketing providers. A reader showing one line PER SOURCE — a per-date detail panel, say — could attach no URL to any line. This is that attribution, and nothing more.
-     * EVENT-LEVEL, and that is a property of THIS field — not a limit of what OpenAgenda can hold, which is what an earlier wording of this paragraph claimed. A per-(date, provider) booking URL is part of the model and a connector can write one, through the **v2** event API. This API neither returns nor accepts it: the value is internal, `Timing` is `additionalProperties: false` here, and a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict schema check and its `422` `schema.unknown`. Same split as the availability endpoint, for which this document likewise declares no path.
+     * EVENT-LEVEL, and that is a property of THIS field — not a limit of what OpenAgenda can hold, which is what an earlier wording of this paragraph claimed. A per-(date, provider) booking URL is part of the model and a connector can write one, through the **v2** event API. This API neither returns nor accepts it: the value is internal, so `Timing` does not serve it, and `TimingInput` is `additionalProperties: false` here, so a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict schema check and its `422` `schema.unknown`. Same split as the availability endpoint, for which this document likewise declares no path.
      * An availability row does not carry one HERE either, and that is now a limit of THIS API rather than of the model: the **v2** read joins the override onto the row of the same (occurrence, provider) pair and serves it as `bookingUrl`. This API strips it instead of serving it undeclared, because `TimingAvailability` is `additionalProperties: false` and a consumer validating against this document would reject the row.
-     * Declaring it needs the read/write split this document applies everywhere else and not here: `Timing` and `TimingAvailability` are reached by both the request bodies and the responses — the schema says so itself — so a `readOnly` field on either offers a field the API refuses. Splitting them is a contract change of its own, and until it lands, read `links` as "where this source sells this event", never "where this source sells this date".
+     * The read and write shapes of an occurrence are now separate (`Timing` / `TimingInput`, `TimingAvailability` / `TimingAvailabilityInput`), which is what declaring it on the served row needed; until it is declared, read `links` as "where this source sells this event", never "where this source sells this date".
      *
      */
     links?: Array<OffersLink> | null;
@@ -1894,7 +1883,7 @@ export type EventInput = {
      * The event's occurrences. Required for a publishable event; the server enforces the exact requirement for the target agenda.
      *
      */
-    timings?: Array<Timing>;
+    timings?: Array<TimingInput>;
     /**
      * The ticketing sources THIS WRITE is authoritative for — the one way an ordinary event write may change, add or clear the inventory of an occurrence the event already has.
      *
@@ -1912,7 +1901,7 @@ export type EventInput = {
      *
      * WRITE-ONLY, and never stored: it is an instruction about this request, so no read returns it. It has no effect on creation either — a new event has no stored inventory to arbitrate, and the rows sent with it are kept whether or not it is present.
      *
-     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `Timing.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
+     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `TimingInput.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
      *
      */
     availabilityAuthority?: Array<TicketingProvider> | null;
@@ -1973,7 +1962,7 @@ export type EventPatch = {
     longDescription?: LocalizedString;
     conditions?: LocalizedString;
     keywords?: LocalizedStringArray;
-    timings?: Array<Timing>;
+    timings?: Array<TimingInput>;
     /**
      * The ticketing sources THIS WRITE is authoritative for — the one way an ordinary event write may change, add or clear the inventory of an occurrence the event already has.
      *
@@ -1991,7 +1980,7 @@ export type EventPatch = {
      *
      * WRITE-ONLY, and never stored: it is an instruction about this request, so no read returns it. It has no effect on creation either — a new event has no stored inventory to arbitrate, and the rows sent with it are kept whether or not it is present.
      *
-     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `Timing.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
+     * It settles the contract question, not the one of scale: large or frequent inventory syncs still belong on the availability endpoint (see `TimingInput.availability`), since the ordinary event routes cap the body at 100 kB and validate the whole compiled event.
      *
      */
     availabilityAuthority?: Array<TicketingProvider> | null;
@@ -2668,48 +2657,6 @@ export type MeAgendaItemDetailedWritable = {
 };
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
- *
- */
-export type MeAgendaWritable = {
-    title: string | null;
-    description: string | null;
-    image: Image | null;
-    official: boolean;
-    private: boolean;
-    role: MemberRole;
-    createdAt: string | null;
-    network: AgendaNetworkRef;
-    locationSet: AgendaLocationSetRef;
-    member: MeMemberWritable;
-};
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
- *
- */
-export type MeMemberWritable = {
-    userUid: number;
-    role: MemberRole;
-    status: MemberStatus;
-    name: string | null;
-    email: string | null;
-    phone: string | null;
-    organization: string | null;
-    position: string | null;
-    /**
-     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
-     *
-     */
-    valid: boolean;
-    /**
-     * Events the user contributed to the agenda, archived ones included.
-     *
-     */
-    eventCount: number;
-};
-
-/**
  * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
  *
  */
@@ -2725,13 +2672,6 @@ export type MemberWritable = {
     phone: string | null;
     organization: string | null;
     position: string | null;
-    /**
-     * The member's answers to the agenda's member form, by field name: those of the fields the caller may read, as stored (a choice gives the `id` of its option). `null` for an invitation.
-     *
-     */
-    additionalFields: {
-        [key: string]: unknown;
-    } | null;
     /**
      * Events the member contributed to the agenda, archived ones included.
      *
@@ -4796,7 +4736,7 @@ export type MeAgendasGetResponses = {
     /**
      * The caller's membership of the agenda.
      */
-    200: MeAgenda;
+    200: MeAgendaItemDetailed;
 };
 
 export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
@@ -5798,45 +5738,6 @@ export type AgendasMembersInviteResponses = {
 };
 
 export type AgendasMembersInviteResponse = AgendasMembersInviteResponses[keyof AgendasMembersInviteResponses];
-
-export type AgendasMembersSchemaData = {
-    body?: never;
-    path: {
-        /**
-         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
-         *
-         */
-        agendaUid: number;
-    };
-    query?: never;
-    url: '/agendas/{agendaUid}/members/schema';
-};
-
-export type AgendasMembersSchemaErrors = {
-    /**
-     * The request carries no credential this operation accepts.
-     */
-    401: Error;
-    /**
-     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
-     */
-    403: Error;
-    /**
-     * No resource answers this identifier.
-     */
-    404: Error;
-};
-
-export type AgendasMembersSchemaError = AgendasMembersSchemaErrors[keyof AgendasMembersSchemaErrors];
-
-export type AgendasMembersSchemaResponses = {
-    /**
-     * The member form.
-     */
-    200: MemberFormSchema;
-};
-
-export type AgendasMembersSchemaResponse = AgendasMembersSchemaResponses[keyof AgendasMembersSchemaResponses];
 
 export type AgendasMembersDeleteData = {
     body?: never;

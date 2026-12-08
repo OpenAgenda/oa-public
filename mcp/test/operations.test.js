@@ -327,11 +327,6 @@ describe('searchOperations', () => {
     ['make this member a moderator', 'agendas.members.patch'],
     ['remove a member from the agenda', 'agendas.members.delete'],
     ['withdraw an invitation', 'agendas.members.delete'],
-    ['what does the member form ask', 'agendas.members.schema'],
-    ['required fields of the member profile', 'agendas.members.schema'],
-    ["fill in a member's answers", 'agendas.members.patch'],
-    ['is my member profile complete', 'me.agendas.get'],
-    ['my member record on this agenda', 'me.agendas.get'],
     ['events pending moderation', 'agendas.events.list'],
     ['find an agenda', 'agendas.list'],
     ['add a new event', 'agendas.events.create'],
@@ -680,7 +675,7 @@ describe('request body (derived from the contract)', () => {
   });
 
   it('marks a required body field in its component definition', () => {
-    expect(renderComponentDef('Timing')).toContain(
+    expect(renderComponentDef('TimingInput')).toContain(
       '- begin (string, required)',
     );
   });
@@ -1787,7 +1782,7 @@ describe('renderComponentDef', () => {
 
   it('carries a field pattern, which says the string is not free-form', () => {
     // A patterned parameter already travels with its regex; a patterned FIELD
-    // needs it more, because fields go in a request body. `Timing.id` is six
+    // needs it more, because fields go in a request body. `TimingInput.id` is six
     // Crockford base32 characters and rides in six event writes: typed
     // `string` alone, the caller invents a value the API answers 422 to.
     const { definitions } = renderEverything({

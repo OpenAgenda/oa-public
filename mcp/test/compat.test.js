@@ -159,7 +159,6 @@ describe('the contract stays inside what search_docs can render', () => {
       '/paths/*/patch/responses/*/content/*/examples',
       '/paths/*/patch/responses/*/description',
       '/paths/*/patch/tags',
-      '/paths/*/patch/x-codeSamples/*',
       '/paths/*/patch/x-codeSamples/*/label',
       '/paths/*/post/responses/*',
       '/paths/*/post/responses/*/content/*/example',
