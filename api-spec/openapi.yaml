@@ -321,10 +321,10 @@ paths:
         Unknown or malformed filter values answer `400`, with per-field context
         under `error.errors`. So do `additionalFields`, `featured` and
         `sourceAgendaUid`, which only filter the events of an agenda, and
-        `availabilityUpdatedAt`, as a filter or a sort. An unrecognized
-        top-level query parameter is ignored. An event's `additionalFields` is
-        `{}`; it carries no `offersAggregate` and no `availabilityUpdatedAt`,
-        and its timings no availability.
+        `availabilityUpdatedAt`, as a filter, a sort or in `fields`. An
+        unrecognized top-level query parameter is ignored. An event's
+        `additionalFields` is `{}`; it carries no `offersAggregate` and no
+        `availabilityUpdatedAt`, and its timings no availability.
 
         A location's administrative levels go from `adminLevel1`, the largest
         division of its country, to `adminLevel6`, the smallest; what each one
