@@ -288,6 +288,107 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /events:
+    get:
+      operationId: events.list
+      tags: [Events]
+      summary: Search events across agendas
+      x-synonyms: [transverse, everywhere, cross-agenda, nationwide]
+      x-codeSamples:
+        - lang: TypeScript
+          label: Upcoming jazz events in Lyon, from every agenda
+          source: |
+            const { data, error } = await oa.events.list({
+              query: { search: 'jazz', adminLevel4: ['Lyon'], relative: ['upcoming'] },
+            });
+            if (error) throw error;
+            return data.data.map((e) => ({ uid: e.uid, title: e.title }));
+      description: >
+        Returns a cursor-paginated list of published events of public agendas
+        indexed in search, whichever agenda publishes them. An event whose
+        origin agenda is kept out of this search is absent. Pass the `after`
+        cursor returned in `pagination.after` to fetch the next page, with the
+        same filters.
+
+        The search is reserved for the accounts OpenAgenda grants it to, on
+        request to support@openagenda.com; it answers `403`
+        (`transverse_access_required`) to any other account. A public key is
+        judged on its owner's account.
+
+        A key limited to a list of agendas cannot use it: it answers `403`
+        (`agenda_not_granted`).
+
+        Unknown or malformed filter values answer `400`, with per-field context
+        under `error.errors`. So do `additionalFields`, `featured` and
+        `sourceAgendaUid`, which only filter the events of an agenda, and
+        `availabilityUpdatedAt`, as a filter, a sort or in `fields`. An
+        unrecognized top-level query parameter is ignored. An event's
+        `additionalFields` is `{}`; it carries no `offersAggregate` and no
+        `availabilityUpdatedAt`, and its timings no availability.
+
+        A location's administrative levels go from `adminLevel1`, the largest
+        division of its country, to `adminLevel6`, the smallest; what each one
+        is depends on the country, and `adminLevel4` is the municipality.
+      security:
+        - publicKey: []
+        - secretKey: []
+        - oauth2:
+            - events:transverse
+      parameters:
+        - $ref: '#/components/parameters/AfterCursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Detailed'
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/Sort'
+        # text & identity
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/RelevanceThreshold'
+        - $ref: '#/components/parameters/FilterUid'
+        - $ref: '#/components/parameters/FilterSlug'
+        - $ref: '#/components/parameters/FilterExtId'
+        # classification
+        - $ref: '#/components/parameters/FilterKeyword'
+        - $ref: '#/components/parameters/FilterLanguage'
+        - $ref: '#/components/parameters/FilterAccessibility'
+        - $ref: '#/components/parameters/FilterStatus'
+        - $ref: '#/components/parameters/FilterAttendanceMode'
+        # place
+        - $ref: '#/components/parameters/FilterLocationUid'
+        - $ref: '#/components/parameters/FilterLocationExtId'
+        - $ref: '#/components/parameters/FilterAdminLevel1'
+        - $ref: '#/components/parameters/FilterAdminLevel2'
+        - $ref: '#/components/parameters/FilterAdminLevel3'
+        - $ref: '#/components/parameters/FilterAdminLevel4'
+        - $ref: '#/components/parameters/FilterAdminLevel5'
+        - $ref: '#/components/parameters/FilterAdminLevel6'
+        - $ref: '#/components/parameters/FilterCountryCode'
+        - $ref: '#/components/parameters/FilterBoundingBox'
+        - $ref: '#/components/parameters/FilterNear'
+        - $ref: '#/components/parameters/FilterRadius'
+        # provenance
+        - $ref: '#/components/parameters/FilterOriginAgendaUid'
+        - $ref: '#/components/parameters/FilterOriginAgendaOfficial'
+        # time
+        - $ref: '#/components/parameters/FilterRelative'
+        - $ref: '#/components/parameters/FilterTimings'
+        - $ref: '#/components/parameters/FilterLocalTime'
+        - $ref: '#/components/parameters/FilterCreatedAt'
+        - $ref: '#/components/parameters/FilterUpdatedAt'
+        # audience
+        - $ref: '#/components/parameters/FilterAge'
+      responses:
+        '200':
+          description: A page of events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /agendas/{agendaUid}/events:
     get:
       operationId: agendas.events.list
@@ -4276,6 +4377,7 @@ components:
                   unauthorized,
                   read_only_credential,
                   insufficient_scope,
+                  transverse_access_required,
                   agenda_not_granted,
                   forbidden,
                   not_found,
@@ -4287,6 +4389,8 @@ components:
                   403 - the credential may only read, and this operation writes
                 insufficient_scope: >-
                   403 - the credential lacks the scope this operation declares
+                transverse_access_required: >-
+                  403 - the account has no access to the search across agendas
                 agenda_not_granted: >-
                   403 - the API key is limited to a list of agendas, and this
                   operation reaches outside it
@@ -5337,6 +5441,14 @@ components:
           description: >
             Field kind, which sets the shape of the value (e.g. `text`,
             `radio`, `number`, `image`).
+        languages:
+          type: array
+          items:
+            type: string
+          description: >
+            Present, as an empty list, on a translated field, whose value is
+            keyed by language: `{ "fr": "Concert" }`, or
+            `{ "fr": ["jazz", "rock"] }` for `keywords`.
         type:
           type: string
           description: >
@@ -6602,8 +6714,9 @@ components:
         Agenda-specific additional fields. The available keys and the shape of
         each value are defined by the agenda's event form schema
         (`GET /agendas/{agendaUid}/events/schema`): each value follows its
-        field's `fieldType`. On a write, a key the schema does not declare
-        answers `422`.
+        field's `fieldType`, as a text per language (`{ "fr": "Concert" }`)
+        when the field carries `languages`. On a write, a key the schema does
+        not declare, or a translated value sent as a plain text, answers `422`.
 
 
         A `file`/`image` field is set by reference, like the native image:
@@ -7288,6 +7401,9 @@ components:
         featured:
           type: boolean
           readOnly: true
+          description: >-
+            Whether the agenda the event is read through features it; `false`
+            on an event read across agendas.
         image:
           oneOf:
             - $ref: '#/components/schemas/Image'
@@ -7310,7 +7426,8 @@ components:
             licensor (the organisation of the origin agenda, whichever agenda
             the event is read through) and the publisher (the organisation of
             the agenda read, which licenses its selection and its additional
-            fields). Indexed with the event and reindexed when either
+            fields, or of the origin agenda on an event read across agendas).
+            Indexed with the event and reindexed when either
             organisation changes. `null` on an event indexed before
             attribution was introduced, until it is reindexed, on an event
             whose origin agenda no longer exists, on an event of a private
@@ -7543,6 +7660,9 @@ components:
         featured:
           type: boolean
           readOnly: true
+          description: >-
+            Whether the agenda the event is read through features it; `false`
+            on an event read across agendas.
         image:
           oneOf:
             - $ref: '#/components/schemas/Image'
@@ -7565,7 +7685,8 @@ components:
             licensor (the organisation of the origin agenda, whichever agenda
             the event is read through) and the publisher (the organisation of
             the agenda read, which licenses its selection and its additional
-            fields). Indexed with the event and reindexed when either
+            fields, or of the origin agenda on an event read across agendas).
+            Indexed with the event and reindexed when either
             organisation changes. `null` on an event indexed before
             attribution was introduced, until it is reindexed, on an event
             whose origin agenda no longer exists, on an event of a private
