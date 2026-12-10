@@ -17,9 +17,6 @@ if (process.env.NODE_ENV === 'production') {
 } else {
   const script = process.env.PORTAL_DEV ? 'dev' : 'server';
 
-  const browserRefreshBin = fileURLToPath(
-    import.meta.resolve('browser-refresh/bin/browser-refresh'),
-  );
   const webpackBin = fileURLToPath(
     import.meta.resolve('webpack/bin/webpack.js'),
   );
@@ -27,7 +24,9 @@ if (process.env.NODE_ENV === 'production') {
   concurrently([
     {
       name: 'server',
-      command: `${browserRefreshBin} ${script}`,
+      // restarts on changes to the modules the server imports; the views are
+      // refreshed without a restart (see dev/watchViews.js)
+      command: `"${process.execPath}" --watch --watch-preserve-output ${script}`,
       env: {
         NODE_ENV: 'development',
       },
