@@ -33,6 +33,7 @@ import redirectLegacyEventQuery from './middleware/redirectLegacyEventQuery.js';
 import renderList from './middleware/renderList.js';
 import redirect from './middleware/redirectToEvent.js';
 import showPage from './middleware/showPage.js';
+import liveReload from './dev/liveReload.js';
 import watchViews from './dev/watchViews.js';
 import webpackProxy from './dev/webpackProxy.js';
 
@@ -201,7 +202,16 @@ export default async function Portal(options) {
   await extractFiltersAndWidgets();
 
   if (process.env.NODE_ENV === 'development') {
-    watchViews(hbs, partialsDir, extractFiltersAndWidgets);
+    const reload = liveReload(app);
+
+    watchViews(hbs, path.join(dir, views), partialsDir, async () => {
+      try {
+        await extractFiltersAndWidgets();
+      } finally {
+        // also when a view is broken: the reloaded page shows the error
+        reload();
+      }
+    });
   }
 
   if (process.env.NODE_ENV === 'development') {
