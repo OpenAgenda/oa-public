@@ -1870,7 +1870,7 @@ export type ImageInput = {
  *
  * Required fields depend on the target agenda: an event needs at least `title`, `description` and `timings`, plus a `location` unless it is online-only, plus whatever the agenda marks required; a missing one answers `422` with the per-field set under `error.errors[]`.
  *
- * A body that replaces an event and leaves `image` out removes the image and its credits. An event's privacy is derived from its agenda.
+ * A body that replaces an event and leaves `image` out removes the image and its credits. The event's languages are those its translated fields carry: a language the body leaves out is removed. An event's privacy is derived from its agenda.
  *
  */
 export type EventInput = {
@@ -1957,7 +1957,7 @@ export type EventInput = {
 };
 
 /**
- * Partial update body: every field is optional, and only the provided fields are changed.
+ * Partial update body: every field is optional, and only the provided fields are changed. A translated field changes only the languages it sends; its other languages keep their text. To remove a language, replace the event without it. A patch that adds a language sends it in each field the event requires, `title` and `description` at least.
  *
  */
 export type EventPatch = {
