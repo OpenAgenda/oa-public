@@ -328,6 +328,51 @@ for (const { read, written, readOnly } of TWINS) {
   }
 }
 
+// A WRITE BODY NEVER REACHES THE READ TWIN OF A PAIR. The comparison above
+// ties the two shapes of a pair to each other, and says nothing of which one
+// a request body points to: `EventInput.registration.items` pointed at
+// `Registration` would leave every check green and publish `source` as
+// writable, when the server refuses it (review finding on #1122, F8). Every
+// request body is followed through its references, whatever their depth.
+function readTwinsReachedFrom(node) {
+  const reached = new Set();
+  const seen = new Set();
+  const pending = [...refsIn(node)];
+
+  while (pending.length) {
+    const ref = pending.pop();
+
+    if (!seen.has(ref)) {
+      seen.add(ref);
+      if (WRITE_OF.has(ref)) reached.add(ref);
+      pending.push(...refsIn(resolveLocalRef(ref)));
+    }
+  }
+
+  return [...reached];
+}
+
+function checkRequestBody(body, trail) {
+  for (const ref of readTwinsReachedFrom(body)) {
+    errors.push(
+      `request body at ${trail} reaches the read shape ${ref}, not its write twin ${WRITE_OF.get(ref)}`,
+    );
+  }
+}
+
+for (const [path, item] of Object.entries(doc?.paths ?? {})) {
+  for (const [method, op] of Object.entries(item ?? {})) {
+    if (op && typeof op === 'object' && op.requestBody) {
+      checkRequestBody(op.requestBody, `#/paths/${path}/${method}/requestBody`);
+    }
+  }
+}
+for (const [name, body] of Object.entries(
+  doc?.components?.requestBodies ?? {},
+)) {
+  checkRequestBody(body, `#/components/requestBodies/${name}`);
+}
+
 const pathCount = Object.keys(doc?.paths ?? {}).length;
 const schemaCount = Object.keys(doc?.components?.schemas ?? {}).length;
 
