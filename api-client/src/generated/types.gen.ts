@@ -982,6 +982,24 @@ export type TimingAvailability = {
      *
      */
     closedBySource?: boolean;
+    /**
+     * Where this provider sells THIS date: the booking page of the (occurrence, provider) pair, when the source gave one for the date. Absent otherwise, and then the provider's event-level page in `offersAggregate.links` is where it sells the date. Absent on every row of a cancelled event, like `links`: a sale that no longer exists has no page.
+     * An absolute `http(s)` URL, as the source wrote it, trimmed, and with `http://` in front when it was written without a scheme. It is not re-encoded, so it may carry characters a strict URI parser refuses (an accented path, say). Hence no `format: uri` here.
+     * ADDED BY THE READ, NEVER WRITTEN ON A ROW: `TimingAvailabilityInput` does not declare it. What a write does with a row that carries it depends on whether the write reads that row:
+     * - a row only CARRIED back - on an occurrence sent with an `id` the
+     * event has, for a provider not named in `availabilityAuthority` -
+     * is not read, and the key goes back unnoticed;
+     *
+     * - a row the write READS - a provider named in
+     * `availabilityAuthority`, an occurrence sent without an `id` the
+     * event has, every row of a create - is checked, and the key is
+     * refused (`422` `offers.invalid` on the key): remove it from those
+     * rows.
+     *
+     * An occurrence sent with an `id` the event has keeps its page. A new one has none, a copy of an event included: this API does not write the per-date page.
+     *
+     */
+    readonly bookingUrl?: string;
 };
 
 /**
@@ -1133,9 +1151,8 @@ export type OffersAggregate = {
     /**
      * Where to book, one entry per ticketing source that carries a usable URL, in catalogue order. `null` when none does, and on a cancelled event, whose sale no longer exists - the same read also adds no booking link to `registration`, though whatever the organiser stored there is left untouched.
      * The same URLs reach `registration` as `{type: link}` entries marked `source: offers` (a write does not take them back), but naming no provider: that field lists ways to sign up, not a map of ticketing providers. A reader showing one line PER SOURCE — a per-date detail panel, say — could attach no URL to any line. This is that attribution, and nothing more.
-     * EVENT-LEVEL, and that is a property of THIS field — not a limit of what OpenAgenda can hold, which is what an earlier wording of this paragraph claimed. A per-(date, provider) booking URL is part of the model and a connector can write one, through the **v2** event API. This API neither returns nor accepts it: the value is internal, so `Timing` does not serve it, and `TimingInput` is `additionalProperties: false` here, so a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict schema check and its `422` `schema.unknown`. Same split as the availability endpoint, for which this document likewise declares no path.
-     * An availability row does not carry one HERE either, and that is now a limit of THIS API rather than of the model: the **v2** read joins the override onto the row of the same (occurrence, provider) pair and serves it as `bookingUrl`. This API strips it instead of serving it undeclared, because `TimingAvailability` is `additionalProperties: false` and a consumer validating against this document would reject the row.
-     * The read and write shapes of an occurrence are now separate (`Timing` / `TimingInput`, `TimingAvailability` / `TimingAvailabilityInput`), which is what declaring it on the served row needed; until it is declared, read `links` as "where this source sells this event", never "where this source sells this date".
+     * EVENT-LEVEL: one entry per source, where that source sells the event. Where a source sells ONE DATE is served on the inventory row of that date, as `timings[].availability[].bookingUrl`, when the source gave a page for the date; a row without it falls back on the entry here for the same provider.
+     * That per-date page is read-only in this API: a connector writes it through the **v2** event API, as an override of the occurrence (`timings[].offers`). `TimingInput` is `additionalProperties: false` and does not declare that override, so a body carrying one is refused. WHICH refusal depends on the agenda: ticketing is gated per agenda and that gate speaks first, so an agenda without it answers `422` `offers.disabled` for the whole write, and only one that has it reaches the strict check and its `422`. Same split as the availability endpoint, for which this document likewise declares no path. For what a write does with a row that carries the served `bookingUrl`, see `TimingAvailability`.
      *
      */
     links?: Array<OffersLink> | null;
@@ -2701,6 +2718,79 @@ export type MeAgendaListWritable = {
 };
 
 /**
+ * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
+ *
+ */
+export type TimingWritable = {
+    begin: string;
+    end: string;
+    /**
+     * Stable identifier of this occurrence, kept across writes so a link to a single date keeps working when the event is edited. Absent (rather than `null`) when none has been assigned. The server never moves a stored `id` to another occurrence; an occurrence it cannot match to a stored one receives a fresh `id`. How a write names or keeps it is described on `TimingInput.id`.
+     *
+     */
+    id?: string;
+    /**
+     * The key the writer gave this occurrence, served as stored and opaque to OpenAgenda. How a write uses it to keep an occurrence's `id` is described on `TimingInput.sourceRef`.
+     *
+     */
+    sourceRef?: string;
+    /**
+     * The inventory of this occurrence, ONE ROW PER TICKETING PROVIDER — the same occurrence can be sold out on pass Culture and open to the general public. At most one row per provider, so never more rows than the `provider` enum has values. Absent on an occurrence that never received any; `[]` is a value the field can hold, since an empty array sent with an occurrence the event does not have yet is stored and served as such.
+     *
+     * EACH ROW IS SERVED RESOLVED, as of the moment of the read: see `TimingAvailability`. How rows are written - by the availability endpoint, or seeded by an ordinary event write - is described on `TimingInput.availability`, where a row is the provider's raw word.
+     *
+     * SERVED IN `timings[]` ONLY, and an earlier wording of this paragraph promised more: `firstTiming` / `lastTiming` / `nextTiming` copy the occurrence, and that copy used to carry the rows. It carried them AS SYNCED — nothing resolves a compact copy, and a compact listing does not even load the catalogue a sale window would be read from. Serving them there contradicted the rule stated above, that a row is served resolved or not at all, so the copies no longer carry the field. Read `timings[]` for inventory.
+     *
+     */
+    availability?: Array<TimingAvailabilityWritable>;
+};
+
+/**
+ * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
+ *
+ * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ *
+ * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
+ *
+ * A full event serves every row `soldOut`, with no exception: a row whose sale has not opened yet, one whose window has elapsed, and one whose provider shut its own channel are all served `soldOut`. The status is set on the whole event while stock is managed per provider, so it decides; for a visitor looking to book, the answer is the same in all three cases. Nothing is overwritten - the column keeps what the provider synced, and the next read of an event no longer full serves it again.
+ *
+ * WHAT TELLS YOU A ROW WAS DICTATED is the event's own `status`, in this same document: a decision taken on the whole event is served on the global field rather than copied onto every row. `onSaleFrom` and `onSaleThrough` are not that mark - they are a fact about the provider's channel, and under a dictating status they no longer explain the value you received. ASK FOR `status` IN YOUR FIELD SELECTION if you need the mark: a selection that leaves it out - `?if[]=uid,timings` - is served the dictated rows with nothing in the response saying so.
+ *
+ */
+export type TimingAvailabilityWritable = {
+    /**
+     * Which ticketing source this row belongs to.
+     */
+    provider: TicketingProvider;
+    /**
+     * `mixed` never appears here — it only exists on the aggregate, where occurrences may disagree.
+     *
+     */
+    status: 'available' | 'limited' | 'soldOut' | 'notYetOnSale' | 'salesClosed' | 'unknown';
+    /**
+     * When the connector READ this at the provider, with an explicit offset. A fact about the data, not about the feed: the event's `availabilityUpdatedAt` is set by the write, not by this stamp.
+     *
+     */
+    syncedAt: string;
+    /**
+     * The provider's own key for this occurrence (a session, a stock, a series child). Opaque to OpenAgenda.
+     *
+     */
+    sourceRef?: string;
+    onSaleFrom?: string;
+    /**
+     * At or after `onSaleFrom` when both are set.
+     */
+    onSaleThrough?: string;
+    /**
+     * Provenance of a `salesClosed`, as far as the row can tell: `true` on every row of a cancelled event, and wherever the connector stored `true` - the provider shutting its own channel, or, when a connector stored the flag on another status, a closure the window made later. Absent or `false` otherwise, which covers a sale window that elapsed AND a closure a connector sent without the flag (see `TimingAvailabilityInput`): the two cannot be told apart here. Do not derive a reopening from it - take the status as served; the next read applies the window itself.
+     * SERVED WITH A `salesClosed` AND WITH NOTHING ELSE, whatever was stored. A row served `soldOut` - including a full event's rows, where the provider had shut its own channel - `limited`, or `available` because its window reopened, carries no such flag: it would be the provenance of a closure the row does not serve. What was stored is kept in the column, it is what decides a later reopening, and a read that does serve `salesClosed` shows it again.
+     *
+     */
+    closedBySource?: boolean;
+};
+
+/**
  * A single way for attendees to register, as SERVED. A write sends `RegistrationInput`, which has no `source`.
  *
  */
@@ -2783,7 +2873,7 @@ export type EventWritable = {
      *
      */
     canonicalUrl: string | null;
-    timings: Array<Timing>;
+    timings: Array<TimingWritable>;
     location: EventLocationWritable | null;
     attendanceMode: AttendanceMode;
     onlineAccessLink: string | null;

@@ -456,7 +456,8 @@ export const zTimingAvailability = z.object({
     sourceRef: z.string().min(1).max(255).optional(),
     onSaleFrom: z.string().datetime({ offset: true }).optional(),
     onSaleThrough: z.string().datetime({ offset: true }).optional(),
-    closedBySource: z.boolean().optional()
+    closedBySource: z.boolean().optional(),
+    bookingUrl: z.string().readonly().optional()
 });
 
 /**
@@ -1690,6 +1691,47 @@ export const zMeAgendaListWritable = z.object({
 });
 
 /**
+ * What one ticketing provider says about one occurrence, as SERVED. What a connector writes is the provider's raw word: see `TimingAvailabilityInput`. `status` does not mean the same thing in the two shapes.
+ *
+ * WHAT YOU RECEIVE is the provider's word of `syncedAt` RESOLVED, as of the moment of the read: with the sale window already applied to it and the event's own `status` already answered over it. Take it as final. `onSaleFrom` and `onSaleThrough` say what produced it, and re-applying them to the value you received contradicts it - a full event's row is served `soldOut` even when its window only opens next week, because there is nothing left to wait for.
+ *
+ * The event's own `status` answers over the provider's word, and it answers alone. A cancelled event serves every row `salesClosed`, whatever the window says, and with `closedBySource: true`, since the window is not what closed it - and it serves no sale window at all: `onSaleFrom` and `onSaleThrough` are absent from the rows of a cancelled event, because a sale that opens next month on an event that will not happen is not a fact about anything. The stored values are untouched, and an event that leaves the cancelled status serves them again. A per-source lead time (`onSaleFromBeforeBegin`) is still served with the catalogue, and deriving a window from it on a cancelled event is the same mistake in another shape.
+ *
+ * A full event serves every row `soldOut`, with no exception: a row whose sale has not opened yet, one whose window has elapsed, and one whose provider shut its own channel are all served `soldOut`. The status is set on the whole event while stock is managed per provider, so it decides; for a visitor looking to book, the answer is the same in all three cases. Nothing is overwritten - the column keeps what the provider synced, and the next read of an event no longer full serves it again.
+ *
+ * WHAT TELLS YOU A ROW WAS DICTATED is the event's own `status`, in this same document: a decision taken on the whole event is served on the global field rather than copied onto every row. `onSaleFrom` and `onSaleThrough` are not that mark - they are a fact about the provider's channel, and under a dictating status they no longer explain the value you received. ASK FOR `status` IN YOUR FIELD SELECTION if you need the mark: a selection that leaves it out - `?if[]=uid,timings` - is served the dictated rows with nothing in the response saying so.
+ *
+ */
+export const zTimingAvailabilityWritable = z.object({
+    provider: zTicketingProvider,
+    status: z.enum([
+        'available',
+        'limited',
+        'soldOut',
+        'notYetOnSale',
+        'salesClosed',
+        'unknown'
+    ]),
+    syncedAt: z.string().datetime({ offset: true }),
+    sourceRef: z.string().min(1).max(255).optional(),
+    onSaleFrom: z.string().datetime({ offset: true }).optional(),
+    onSaleThrough: z.string().datetime({ offset: true }).optional(),
+    closedBySource: z.boolean().optional()
+});
+
+/**
+ * One occurrence of an event, as SERVED. A write sends `TimingInput`: the same occurrence, whose inventory rows are the provider's raw word rather than the resolved value a read serves.
+ *
+ */
+export const zTimingWritable = z.object({
+    begin: z.string().datetime({ offset: true }),
+    end: z.string().datetime({ offset: true }),
+    id: z.string().regex(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/).optional(),
+    sourceRef: z.string().min(1).max(255).optional(),
+    availability: z.array(zTimingAvailabilityWritable).max(7).optional()
+});
+
+/**
  * A single way for attendees to register, as SERVED. A write sends `RegistrationInput`, which has no `source`.
  *
  */
@@ -1753,7 +1795,7 @@ export const zEventWritable = z.object({
     imageCredits: z.string().max(255).nullable(),
     keywords: zLocalizedStringArray,
     canonicalUrl: z.string().url().nullable(),
-    timings: z.array(zTiming),
+    timings: z.array(zTimingWritable),
     location: zEventLocationWritable.nullable(),
     attendanceMode: zAttendanceMode,
     onlineAccessLink: z.string().url().nullable(),
