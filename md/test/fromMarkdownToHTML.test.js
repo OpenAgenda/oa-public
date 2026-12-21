@@ -198,6 +198,9 @@ describe('fromMarkdownToHTML', () => {
         '<a href="https:\\\\example.com">x</a>',
         '<a href="HTTPS://example.com">x</a>',
         '<a href="//example.com">x</a>',
+        // No slashes: relative on an https page, another host on an http one.
+        '<a href="https:example.com">x</a>',
+        '<a href="http:example.com">x</a>',
         '<svg><a href="https://example.com"><text>x</text></a></svg>',
         '<map name="m"><area href="https://example.com" alt="x"></map>',
       ]) {

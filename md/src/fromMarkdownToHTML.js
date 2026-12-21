@@ -26,6 +26,7 @@ export const USER_CONTENT = Object.freeze({ externalLinkRel: 'ugc nofollow' });
 // Stands for the page's own origin while resolving an address, so a relative one
 // is told apart from one naming a host.
 const SELF = 'self.invalid';
+const SELF_BASES = [`https://${SELF}/`, `http://${SELF}/`];
 
 const hostOf = (domain) => {
   try {
@@ -44,14 +45,19 @@ function leavesSite(href, selfHost) {
   const value = href.trim().replace(/\\/g, '/');
   if (value === '' || value.startsWith('#')) return false;
 
-  let url;
-  try {
-    url = new URL(value, `https://${SELF}/`);
-  } catch {
-    return true;
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-  return url.host !== SELF && url.host !== selfHost;
+  // Read from a page of either scheme: the HTML is also shown on other sites,
+  // and `https:host` (no slashes) is relative on an https page but names a host
+  // on an http one, as `http:host` does the other way round.
+  return SELF_BASES.some((base) => {
+    let url;
+    try {
+      url = new URL(value, base);
+    } catch {
+      return true;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    return url.host !== SELF && url.host !== selfHost;
+  });
 }
 
 const LINK_ELEMENTS = new Set(['a', 'area']);
