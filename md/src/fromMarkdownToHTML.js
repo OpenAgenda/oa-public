@@ -84,9 +84,29 @@ function addExternalLinkRel(rel, selfDomain) {
   };
 }
 
-// `selfDomain`: links off this domain open in a new tab.
+// Cleans HTML written by users: whatever could run a script is removed.
 // `externalLinkRel`: the `rel` of links that leave the site (see
-// `USER_CONTENT`); applied while sanitizing, so only with `sanitize`.
+// `USER_CONTENT`), off `selfDomain` when one is given.
+export function sanitizeHTML(html, options = {}) {
+  const { selfDomain = null, externalLinkRel = null } = options;
+
+  const purifyOptions = { ADD_ATTR: ['target'] };
+  if (!externalLinkRel) return DOMPurify.sanitize(html, purifyOptions);
+
+  // DOMPurify's hooks are global to its instance: this one is removed as soon
+  // as this (synchronous) sanitization is done, so no other caller sees it.
+  const hook = addExternalLinkRel(externalLinkRel, selfDomain);
+  DOMPurify.addHook('afterSanitizeAttributes', hook);
+  try {
+    return DOMPurify.sanitize(html, purifyOptions);
+  } finally {
+    DOMPurify.removeHook('afterSanitizeAttributes', hook);
+  }
+}
+
+// `selfDomain`: links off this domain open in a new tab.
+// `externalLinkRel`: see `sanitizeHTML`; applied while sanitizing, so only with
+// `sanitize`.
 export default function fromMarkdownToHTML(md, options = {}) {
   const {
     selfDomain = null,
@@ -116,16 +136,5 @@ export default function fromMarkdownToHTML(md, options = {}) {
     return HTML;
   }
 
-  const purifyOptions = { ADD_ATTR: ['target'] };
-  if (!externalLinkRel) return DOMPurify.sanitize(HTML, purifyOptions);
-
-  // DOMPurify's hooks are global to its instance: this one is removed as soon
-  // as this (synchronous) sanitization is done, so no other caller sees it.
-  const hook = addExternalLinkRel(externalLinkRel, selfDomain);
-  DOMPurify.addHook('afterSanitizeAttributes', hook);
-  try {
-    return DOMPurify.sanitize(HTML, purifyOptions);
-  } finally {
-    DOMPurify.removeHook('afterSanitizeAttributes', hook);
-  }
+  return sanitizeHTML(HTML, { selfDomain, externalLinkRel });
 }

@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises';
 import * as url from 'node:url';
-import { fromMarkdownToHTML, USER_CONTENT } from '../src/index.js';
+import {
+  fromMarkdownToHTML,
+  sanitizeHTML,
+  USER_CONTENT,
+} from '../src/index.js';
 
 const __dirname = url.fileURLToPath(new URL('.', import.meta.url));
 
@@ -244,5 +248,24 @@ describe('fromMarkdownToHTML', () => {
         undefined,
       );
     });
+  });
+});
+
+describe('sanitizeHTML', () => {
+  test('removes what could run a script and keeps the rest as written', () => {
+    expect(
+      sanitizeHTML(
+        '<p>*as is* <b>bold</b><img src="x" onerror="alert(1)"><script>alert(1)</script> <a href="javascript:alert(1)">x</a></p>',
+      ),
+    ).toBe('<p>*as is* <b>bold</b><img src="x"> <a>x</a></p>');
+  });
+
+  test('sets the rel of the links that leave the site when asked to', () => {
+    const html = '<a href="https://example.com">x</a>';
+
+    expect(sanitizeHTML(html)).toBe(html);
+    expect(sanitizeHTML(html, USER_CONTENT)).toBe(
+      '<a href="https://example.com" rel="ugc nofollow">x</a>',
+    );
   });
 });
