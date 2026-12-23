@@ -290,7 +290,7 @@ export class Events extends HeyApiClient {
     }
     
     /**
-     * Named, repeatable facet aggregations for an agenda's events
+     * Named, repeatable facet aggregations
      *
      * Takes a JSON body of **named, repeatable** aggregations: the same facet `type` may appear several times under distinct `name` aliases, so a field can be aggregated several ways in one request (e.g. `timings` by `month` AND by `year`). Filters live under `filters` (an `EventFilters` object) and scope every facet.
      *

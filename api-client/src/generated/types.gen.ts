@@ -749,7 +749,7 @@ export type FormSchemaField = {
      */
     read?: Array<AccessLevel> | null;
     /**
-     * Access levels allowed to write the field's value. `null` or empty means every caller allowed to write events on the agenda; otherwise your access level must be listed, and a value you send for the field answers `422` with an `unauthorized` issue on it.
+     * Access levels allowed to write the field's value. `null` or empty means every caller allowed to write the event or the member the form describes; otherwise your access level must be listed, and a value you send for the field answers `422` with an `unauthorized` issue on it.
      *
      */
     write?: Array<AccessLevel> | null;
@@ -784,7 +784,7 @@ export type FormSchemaField = {
 };
 
 /**
- * A level of access to an agenda's data, as the field rules of its event form name them.
+ * A level of access to an agenda's data, as the field rules of its forms name them.
  *
  */
 export type AccessLevel = 'public' | 'reader' | 'contributor' | 'moderator' | 'administrator' | 'internal' | 'system';

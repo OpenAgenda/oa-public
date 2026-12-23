@@ -294,7 +294,7 @@ export const zLocationList = z.object({
 });
 
 /**
- * A level of access to an agenda's data, as the field rules of its event form name them.
+ * A level of access to an agenda's data, as the field rules of its forms name them.
  *
  */
 export const zAccessLevel = z.enum([
