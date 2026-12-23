@@ -706,7 +706,7 @@ export class Members extends HeyApiClient {
     /**
      * Update one of the members
      *
-     * Changes the role, the contact fields and the answers to the agenda's member form of a member, or the role and the contact fields of an invitation. A field the agenda requires refuses `null` with `422`. Changing the `email` of an invitation sends it again, to the new address.
+     * Changes the role, the contact fields and the answers to the agenda's member form of a member, or the role and the contact fields of an invitation. A field the agenda requires of the caller refuses `null` with `422`; none is required of administrators and moderators. Changing the `email` of an invitation sends it again, to the new address.
      *
      * The agenda's administrators change any member, role included. Its moderators change the contact fields and answers of a member whose role is not above theirs, and of an invitation they may send. Every member changes their own contact fields and answers. Only administrators change a role. Anyone else is refused with `403`.
      *
@@ -873,7 +873,7 @@ export class Agendas2 extends HeyApiClient {
     /**
      * Get your membership of one agenda
      *
-     * Returns the authenticated user's membership of one agenda: their role on it and their member record, with their answers to the agenda's member form and whether the record is complete. An agenda the user is not a member of answers `404`.
+     * Returns the authenticated user's membership of one agenda, with their role on it. An agenda the user is not a member of answers `404`.
      *
      */
     public get<ThrowOnError extends boolean = false>(options: Options<MeAgendasGetData, ThrowOnError>) {
