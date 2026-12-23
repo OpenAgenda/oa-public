@@ -12,7 +12,7 @@ export type Error = {
         /**
          * Stable, machine-readable error code.
          */
-        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'too_many_requests' | 'service_unavailable';
+        code: 'bad_request' | 'unauthorized' | 'read_only_credential' | 'insufficient_scope' | 'transverse_access_required' | 'agenda_not_granted' | 'forbidden' | 'not_found' | 'conflict' | 'last_administrator' | 'too_many_requests' | 'service_unavailable';
         /**
          * Human-readable explanation.
          */
@@ -672,6 +672,17 @@ export type EventFormSchema = {
 };
 
 /**
+ * The member form of an agenda, as the caller reads it.
+ */
+export type MemberFormSchema = {
+    /**
+     * The fields of the form readable at the caller's access level: the contact fields and the agenda's own (`path` under `additionalFields`).
+     *
+     */
+    fields: Array<FormSchemaField>;
+};
+
+/**
  * A form field descriptor. Two kinds share the array: **data field descriptors** (carrying `field` and the `path` of its value) and **section separators** (`type: 'section'`, no `field` - structure the form into titled groups). Descriptors may carry keys beyond those listed below.
  *
  */
@@ -682,7 +693,7 @@ export type FormSchemaField = {
      */
     field?: string;
     /**
-     * Where the field's value lives on an event, as a dotted path: `additionalFields.<field>` for an additional field, the field name itself for a native one. Absent on section separators.
+     * Where the field's value lives on the event or the member the form describes, as a dotted path: `additionalFields.<field>` for an additional field, the field name itself for a native one. Absent on section separators.
      *
      */
     path?: string;
@@ -738,7 +749,7 @@ export type FormSchemaField = {
      */
     read?: Array<AccessLevel> | null;
     /**
-     * Access levels allowed to write the field's value. `null` or empty means every caller allowed to write events on the agenda; otherwise your access level must be listed, and a value you send for the field answers `422` with an `unauthorized` issue on it.
+     * Access levels allowed to write the field's value. `null` or empty means every caller allowed to write the event or the member the form describes; otherwise your access level must be listed, and a value you send for the field answers `422` with an `unauthorized` issue on it.
      *
      */
     write?: Array<AccessLevel> | null;
@@ -773,7 +784,7 @@ export type FormSchemaField = {
 };
 
 /**
- * A level of access to an agenda's data, as the field rules of its event form name them.
+ * A level of access to an agenda's data, as the field rules of its forms name them.
  *
  */
 export type AccessLevel = 'public' | 'reader' | 'contributor' | 'moderator' | 'administrator' | 'internal' | 'system';
@@ -814,6 +825,63 @@ export type MeAgendaItemDetailed = {
 };
 
 /**
+ * An agenda the authenticated user is a member of, with their member record on it.
+ *
+ */
+export type MeAgenda = {
+    readonly uid: number;
+    readonly slug: string;
+    title: string | null;
+    description: string | null;
+    image: Image | null;
+    official: boolean;
+    private: boolean;
+    role: MemberRole;
+    createdAt: string | null;
+    network: AgendaNetworkRef;
+    locationSet: AgendaLocationSetRef;
+    member: MeMember;
+};
+
+/**
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
+ *
+ */
+export type MeMember = {
+    /**
+     * The record's id among the agenda's members.
+     */
+    readonly id: number;
+    userUid: number;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * The user's answers to the agenda's member form, by field name: those of the fields their role reads, as stored (a choice gives the `id` of its option).
+     *
+     */
+    additionalFields: {
+        [key: string]: unknown;
+    };
+    /**
+     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
+     *
+     */
+    valid: boolean;
+    /**
+     * Events the user contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
  * A group of agendas.
  */
 export type Network = {
@@ -829,7 +897,7 @@ export type NetworkList = {
 export type MemberStatus = 'active' | 'invited';
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account; a field the caller may not read is `null`.
  *
  */
 export type Member = {
@@ -846,6 +914,13 @@ export type Member = {
     organization: string | null;
     position: string | null;
     /**
+     * The member's answers to the agenda's member form, by field name: those of the fields the caller may read, as stored (a choice gives the `id` of its option). `null` for an invitation.
+     *
+     */
+    additionalFields: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Events the member contributed to the agenda, archived ones included.
      *
      */
@@ -854,9 +929,58 @@ export type Member = {
     readonly updatedAt: string;
 };
 
+/**
+ * What a write answers: the member, or its `id` alone to a token or a key granted `members:write` without `members:read`.
+ *
+ */
+export type MemberWriteResult = Member | MemberRef;
+
+/**
+ * The `id` of a member, or of an invitation.
+ */
+export type MemberRef = {
+    id: number;
+};
+
 export type MemberList = {
     data: Array<Member>;
     pagination: Pagination;
+};
+
+/**
+ * The person to invite, by address, and the role they get.
+ */
+export type MemberInvite = {
+    email: string;
+    role: MemberRole;
+};
+
+/**
+ * The fields to change: a field left out keeps its value, and a field sent as `null` is emptied.
+ *
+ */
+export type MemberPatch = {
+    role?: MemberRole;
+    name?: string | null;
+    email?: string;
+    phone?: string | null;
+    organization?: string | null;
+    position?: string | null;
+    /**
+     * Answers to the agenda's member form, by field name, each in the shape its field's `fieldType` sets (a choice takes the `id` of its option). A name that is no question of the form, a field the caller's role may not write and an answer for an invitation are refused with `422`. The answers belong to the member's account: the agendas that share the form share them.
+     *
+     */
+    additionalFields?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * Identifies the removed member, or the withdrawn invitation.
+ */
+export type MemberDeletionResult = {
+    id: number;
+    deleted: true;
 };
 
 export type MeAgendaList = {
@@ -2043,8 +2167,7 @@ export type EventLocationRef = {
 };
 
 /**
- * Confirmation returned by a delete: the uid of the removed resource and a `deleted: true` marker.
- *
+ * Identifies the removed resource.
  */
 export type DeletionResult = {
     uid: number;
@@ -2681,7 +2804,56 @@ export type MeAgendaItemDetailedWritable = {
 };
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ * An agenda the authenticated user is a member of, with their member record on it.
+ *
+ */
+export type MeAgendaWritable = {
+    title: string | null;
+    description: string | null;
+    image: Image | null;
+    official: boolean;
+    private: boolean;
+    role: MemberRole;
+    createdAt: string | null;
+    network: AgendaNetworkRef;
+    locationSet: AgendaLocationSetRef;
+    member: MeMemberWritable;
+};
+
+/**
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
+ *
+ */
+export type MeMemberWritable = {
+    userUid: number;
+    role: MemberRole;
+    status: MemberStatus;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    organization: string | null;
+    position: string | null;
+    /**
+     * The user's answers to the agenda's member form, by field name: those of the fields their role reads, as stored (a choice gives the `id` of its option).
+     *
+     */
+    additionalFields: {
+        [key: string]: unknown;
+    };
+    /**
+     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
+     *
+     */
+    valid: boolean;
+    /**
+     * Events the user contributed to the agenda, archived ones included.
+     *
+     */
+    eventCount: number;
+};
+
+/**
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account; a field the caller may not read is `null`.
  *
  */
 export type MemberWritable = {
@@ -2697,11 +2869,24 @@ export type MemberWritable = {
     organization: string | null;
     position: string | null;
     /**
+     * The member's answers to the agenda's member form, by field name: those of the fields the caller may read, as stored (a choice gives the `id` of its option). `null` for an invitation.
+     *
+     */
+    additionalFields: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Events the member contributed to the agenda, archived ones included.
      *
      */
     eventCount: number;
 };
+
+/**
+ * What a write answers: the member, or its `id` alone to a token or a key granted `members:write` without `members:read`.
+ *
+ */
+export type MemberWriteResultWritable = MemberWritable | MemberRef;
 
 export type MemberListWritable = {
     data: Array<MemberWritable>;
@@ -4236,6 +4421,10 @@ export type AgendasEventsPatchErrors = {
      */
     404: Error;
     /**
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
+     */
+    409: Error;
+    /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
@@ -4297,6 +4486,10 @@ export type AgendasEventsUpdateErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
+     */
+    409: Error;
     /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
@@ -4462,6 +4655,10 @@ export type AgendasEventsPatchByExtIdErrors = {
      */
     404: Error;
     /**
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
+     */
+    409: Error;
+    /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
@@ -4523,6 +4720,10 @@ export type AgendasEventsSetByExtIdErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
+     */
+    409: Error;
     /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
@@ -5079,7 +5280,7 @@ export type MeAgendasGetResponses = {
     /**
      * The caller's membership of the agenda.
      */
-    200: MeAgendaItemDetailed;
+    200: MeAgenda;
 };
 
 export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
@@ -6026,6 +6227,157 @@ export type AgendasMembersListResponses = {
 
 export type AgendasMembersListResponse = AgendasMembersListResponses[keyof AgendasMembersListResponses];
 
+export type AgendasMembersInviteData = {
+    body: MemberInvite;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members';
+};
+
+export type AgendasMembersInviteErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+    /**
+     * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
+     */
+    422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
+};
+
+export type AgendasMembersInviteError = AgendasMembersInviteErrors[keyof AgendasMembersInviteErrors];
+
+export type AgendasMembersInviteResponses = {
+    /**
+     * The member the address already designates.
+     */
+    200: MemberWriteResult;
+    /**
+     * The new member.
+     */
+    201: MemberWriteResult;
+};
+
+export type AgendasMembersInviteResponse = AgendasMembersInviteResponses[keyof AgendasMembersInviteResponses];
+
+export type AgendasMembersSchemaData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/schema';
+};
+
+export type AgendasMembersSchemaErrors = {
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+};
+
+export type AgendasMembersSchemaError = AgendasMembersSchemaErrors[keyof AgendasMembersSchemaErrors];
+
+export type AgendasMembersSchemaResponses = {
+    /**
+     * The member form.
+     */
+    200: MemberFormSchema;
+};
+
+export type AgendasMembersSchemaResponse = AgendasMembersSchemaResponses[keyof AgendasMembersSchemaResponses];
+
+export type AgendasMembersDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+        /**
+         * The member's `id`.
+         */
+        memberId: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/{memberId}';
+};
+
+export type AgendasMembersDeleteErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+    /**
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
+     */
+    409: Error;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
+};
+
+export type AgendasMembersDeleteError = AgendasMembersDeleteErrors[keyof AgendasMembersDeleteErrors];
+
+export type AgendasMembersDeleteResponses = {
+    /**
+     * The member was removed.
+     */
+    200: MemberDeletionResult;
+};
+
+export type AgendasMembersDeleteResponse = AgendasMembersDeleteResponses[keyof AgendasMembersDeleteResponses];
+
 export type AgendasMembersGetData = {
     body?: never;
     path: {
@@ -6068,6 +6420,66 @@ export type AgendasMembersGetResponses = {
 };
 
 export type AgendasMembersGetResponse = AgendasMembersGetResponses[keyof AgendasMembersGetResponses];
+
+export type AgendasMembersPatchData = {
+    body: MemberPatch;
+    path: {
+        /**
+         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
+         *
+         */
+        agendaUid: number;
+        /**
+         * The member's `id`.
+         */
+        memberId: number;
+    };
+    query?: never;
+    url: '/agendas/{agendaUid}/members/{memberId}';
+};
+
+export type AgendasMembersPatchErrors = {
+    /**
+     * Malformed request: the body is not valid JSON, it carries a field the operation does not accept, or a recognized parameter carries an invalid value. `error.errors`, when present, names the offending values.
+     *
+     */
+    400: Error | ValidationError;
+    /**
+     * The request carries no credential this operation accepts.
+     */
+    401: Error;
+    /**
+     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
+     */
+    403: Error;
+    /**
+     * No resource answers this identifier.
+     */
+    404: Error;
+    /**
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
+     */
+    409: Error;
+    /**
+     * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
+     */
+    422: ValidationError;
+    /**
+     * The account has written more than its limit allows, counted across every key, token and session it writes with, and the request was not processed. An account writes at most 3000 times a minute; one OpenAgenda has not validated, at most 10 times a minute and 100 times an hour - contact support@openagenda.com to have it validated.
+     */
+    429: Error;
+};
+
+export type AgendasMembersPatchError = AgendasMembersPatchErrors[keyof AgendasMembersPatchErrors];
+
+export type AgendasMembersPatchResponses = {
+    /**
+     * The member, changed.
+     */
+    200: MemberWriteResult;
+};
+
+export type AgendasMembersPatchResponse = AgendasMembersPatchResponses[keyof AgendasMembersPatchResponses];
 
 export type KeysVerifyData = {
     body: {

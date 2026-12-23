@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgendasEventsCreateData, AgendasEventsCreateErrors, AgendasEventsCreateResponses, AgendasEventsDeleteByExtIdData, AgendasEventsDeleteByExtIdErrors, AgendasEventsDeleteByExtIdResponses, AgendasEventsDeleteData, AgendasEventsDeleteErrors, AgendasEventsDeleteResponses, AgendasEventsFacetsData, AgendasEventsFacetsErrors, AgendasEventsFacetsReportData, AgendasEventsFacetsReportErrors, AgendasEventsFacetsReportResponses, AgendasEventsFacetsResponses, AgendasEventsGetByExtIdData, AgendasEventsGetByExtIdErrors, AgendasEventsGetByExtIdResponses, AgendasEventsGetData, AgendasEventsGetErrors, AgendasEventsGetResponses, AgendasEventsListData, AgendasEventsListErrors, AgendasEventsListResponses, AgendasEventsPatchByExtIdData, AgendasEventsPatchByExtIdErrors, AgendasEventsPatchByExtIdResponses, AgendasEventsPatchData, AgendasEventsPatchErrors, AgendasEventsPatchResponses, AgendasEventsSchemaData, AgendasEventsSchemaErrors, AgendasEventsSchemaResponses, AgendasEventsSetByExtIdData, AgendasEventsSetByExtIdErrors, AgendasEventsSetByExtIdResponses, AgendasEventsUpdateData, AgendasEventsUpdateErrors, AgendasEventsUpdateResponses, AgendasEventsValidateData, AgendasEventsValidateErrors, AgendasEventsValidateResponses, AgendasGetData, AgendasGetErrors, AgendasGetResponses, AgendasListData, AgendasListErrors, AgendasListResponses, AgendasLocationsCreateData, AgendasLocationsCreateErrors, AgendasLocationsCreateResponses, AgendasLocationsDeleteByExtIdData, AgendasLocationsDeleteByExtIdErrors, AgendasLocationsDeleteByExtIdResponses, AgendasLocationsDeleteData, AgendasLocationsDeleteErrors, AgendasLocationsDeleteResponses, AgendasLocationsGetByExtIdData, AgendasLocationsGetByExtIdErrors, AgendasLocationsGetByExtIdResponses, AgendasLocationsGetData, AgendasLocationsGetErrors, AgendasLocationsGetResponses, AgendasLocationsListData, AgendasLocationsListErrors, AgendasLocationsListResponses, AgendasLocationsPatchByExtIdData, AgendasLocationsPatchByExtIdErrors, AgendasLocationsPatchByExtIdResponses, AgendasLocationsPatchData, AgendasLocationsPatchErrors, AgendasLocationsPatchResponses, AgendasLocationsSetByExtIdData, AgendasLocationsSetByExtIdErrors, AgendasLocationsSetByExtIdResponses, AgendasLocationsSettingsData, AgendasLocationsSettingsErrors, AgendasLocationsSettingsResponses, AgendasLocationsUpdateData, AgendasLocationsUpdateErrors, AgendasLocationsUpdateResponses, AgendasLocationsValidateData, AgendasLocationsValidateErrors, AgendasLocationsValidateResponses, AgendasMembersGetData, AgendasMembersGetErrors, AgendasMembersGetResponses, AgendasMembersListData, AgendasMembersListErrors, AgendasMembersListResponses, AgendasOverviewData, AgendasOverviewErrors, AgendasOverviewResponses, AgendasUploadsCreateData, AgendasUploadsCreateErrors, AgendasUploadsCreateResponses, AgendasUploadsCreateTicketData, AgendasUploadsCreateTicketErrors, AgendasUploadsCreateTicketResponses, EventsListData, EventsListErrors, EventsListResponses, GeocodingReverseData, GeocodingReverseErrors, GeocodingReverseResponses, GeocodingSearchData, GeocodingSearchErrors, GeocodingSearchResponses, KeysVerifyData, KeysVerifyErrors, KeysVerifyResponses, MeAgendasGetData, MeAgendasGetErrors, MeAgendasGetResponses, MeAgendasListData, MeAgendasListErrors, MeAgendasListResponses, NetworksListData, NetworksListErrors, NetworksListResponses, UploadsStagedData, UploadsStagedErrors, UploadsStagedResponses } from './types.gen';
+import type { AgendasEventsCreateData, AgendasEventsCreateErrors, AgendasEventsCreateResponses, AgendasEventsDeleteByExtIdData, AgendasEventsDeleteByExtIdErrors, AgendasEventsDeleteByExtIdResponses, AgendasEventsDeleteData, AgendasEventsDeleteErrors, AgendasEventsDeleteResponses, AgendasEventsFacetsData, AgendasEventsFacetsErrors, AgendasEventsFacetsReportData, AgendasEventsFacetsReportErrors, AgendasEventsFacetsReportResponses, AgendasEventsFacetsResponses, AgendasEventsGetByExtIdData, AgendasEventsGetByExtIdErrors, AgendasEventsGetByExtIdResponses, AgendasEventsGetData, AgendasEventsGetErrors, AgendasEventsGetResponses, AgendasEventsListData, AgendasEventsListErrors, AgendasEventsListResponses, AgendasEventsPatchByExtIdData, AgendasEventsPatchByExtIdErrors, AgendasEventsPatchByExtIdResponses, AgendasEventsPatchData, AgendasEventsPatchErrors, AgendasEventsPatchResponses, AgendasEventsSchemaData, AgendasEventsSchemaErrors, AgendasEventsSchemaResponses, AgendasEventsSetByExtIdData, AgendasEventsSetByExtIdErrors, AgendasEventsSetByExtIdResponses, AgendasEventsUpdateData, AgendasEventsUpdateErrors, AgendasEventsUpdateResponses, AgendasEventsValidateData, AgendasEventsValidateErrors, AgendasEventsValidateResponses, AgendasGetData, AgendasGetErrors, AgendasGetResponses, AgendasListData, AgendasListErrors, AgendasListResponses, AgendasLocationsCreateData, AgendasLocationsCreateErrors, AgendasLocationsCreateResponses, AgendasLocationsDeleteByExtIdData, AgendasLocationsDeleteByExtIdErrors, AgendasLocationsDeleteByExtIdResponses, AgendasLocationsDeleteData, AgendasLocationsDeleteErrors, AgendasLocationsDeleteResponses, AgendasLocationsGetByExtIdData, AgendasLocationsGetByExtIdErrors, AgendasLocationsGetByExtIdResponses, AgendasLocationsGetData, AgendasLocationsGetErrors, AgendasLocationsGetResponses, AgendasLocationsListData, AgendasLocationsListErrors, AgendasLocationsListResponses, AgendasLocationsPatchByExtIdData, AgendasLocationsPatchByExtIdErrors, AgendasLocationsPatchByExtIdResponses, AgendasLocationsPatchData, AgendasLocationsPatchErrors, AgendasLocationsPatchResponses, AgendasLocationsSetByExtIdData, AgendasLocationsSetByExtIdErrors, AgendasLocationsSetByExtIdResponses, AgendasLocationsSettingsData, AgendasLocationsSettingsErrors, AgendasLocationsSettingsResponses, AgendasLocationsUpdateData, AgendasLocationsUpdateErrors, AgendasLocationsUpdateResponses, AgendasLocationsValidateData, AgendasLocationsValidateErrors, AgendasLocationsValidateResponses, AgendasMembersDeleteData, AgendasMembersDeleteErrors, AgendasMembersDeleteResponses, AgendasMembersGetData, AgendasMembersGetErrors, AgendasMembersGetResponses, AgendasMembersInviteData, AgendasMembersInviteErrors, AgendasMembersInviteResponses, AgendasMembersListData, AgendasMembersListErrors, AgendasMembersListResponses, AgendasMembersPatchData, AgendasMembersPatchErrors, AgendasMembersPatchResponses, AgendasMembersSchemaData, AgendasMembersSchemaErrors, AgendasMembersSchemaResponses, AgendasOverviewData, AgendasOverviewErrors, AgendasOverviewResponses, AgendasUploadsCreateData, AgendasUploadsCreateErrors, AgendasUploadsCreateResponses, AgendasUploadsCreateTicketData, AgendasUploadsCreateTicketErrors, AgendasUploadsCreateTicketResponses, EventsListData, EventsListErrors, EventsListResponses, GeocodingReverseData, GeocodingReverseErrors, GeocodingReverseResponses, GeocodingSearchData, GeocodingSearchErrors, GeocodingSearchResponses, KeysVerifyData, KeysVerifyErrors, KeysVerifyResponses, MeAgendasGetData, MeAgendasGetErrors, MeAgendasGetResponses, MeAgendasListData, MeAgendasListErrors, MeAgendasListResponses, NetworksListData, NetworksListErrors, NetworksListResponses, UploadsStagedData, UploadsStagedErrors, UploadsStagedResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -290,7 +290,7 @@ export class Events extends HeyApiClient {
     }
     
     /**
-     * Named, repeatable facet aggregations for an agenda's events
+     * Named, repeatable facet aggregations
      *
      * Takes a JSON body of **named, repeatable** aggregations: the same facet `type` may appear several times under distinct `name` aliases, so a field can be aggregated several ways in one request (e.g. `timings` by `month` AND by `year`). Filters live under `filters` (an `EventFilters` object) and scope every facet.
      *
@@ -630,6 +630,66 @@ export class Members extends HeyApiClient {
     }
     
     /**
+     * Invite someone by email
+     *
+     * Adds the person at `email` to the agenda's members with `role`, and sends them an email from the caller. When a user account carries the address, the member is tied to it (`status: active`); otherwise the email invites the person to sign up, and the member is an invitation (`status: invited`) until they do. Answers `201` with the new member.
+     *
+     * An address the account of a member, or an invitation, already carries answers `200` with that member and sends no email. Its role becomes `role` when that is higher, and is never lowered.
+     *
+     * The agenda's administrators invite any role. Its moderators invite a role below theirs, and moderators when the agenda's settings allow it. Anyone else is refused with `403`.
+     *
+     */
+    public invite<ThrowOnError extends boolean = false>(options: Options<AgendasMembersInviteData, ThrowOnError>) {
+        return (options.client ?? this.client).post<AgendasMembersInviteResponses, AgendasMembersInviteErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+            url: '/agendas/{agendaUid}/members',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Members' form
+     *
+     * Returns the agenda's member form, as the caller fills it in: the contact fields every member has, with the changes the agenda makes to them, and the questions the agenda adds. Use it to know which answers exist, which are required and what their options are, before reading or writing the answers of members.
+     *
+     * A field the caller's role may not read is omitted, and `optional` holds for the caller: administrators and moderators are required to give none. A caller who is not a member of the agenda reads the form as the public does.
+     *
+     */
+    public schema<ThrowOnError extends boolean = false>(options: Options<AgendasMembersSchemaData, ThrowOnError>) {
+        return (options.client ?? this.client).get<AgendasMembersSchemaResponses, AgendasMembersSchemaErrors, ThrowOnError>({
+            security: [
+                { scheme: 'bearer', type: 'http' },
+                { scheme: 'bearer', type: 'http' },
+                { scheme: 'bearer', type: 'http' }
+            ],
+            url: '/agendas/{agendaUid}/members/schema',
+            ...options
+        });
+    }
+    
+    /**
+     * Remove one of the members
+     *
+     * Removes a member from the agenda, or withdraws an invitation. The member's answers to the agenda's member form go with them; the events they contributed stay.
+     *
+     * The agenda's administrators remove any member. Its moderators remove a member whose role is below theirs, and withdraw an invitation they may send. Every member leaves the agenda by removing themselves. Anyone else is refused with `403`.
+     *
+     * Removing the agenda's last administrator is refused with `409`.
+     *
+     */
+    public delete<ThrowOnError extends boolean = false>(options: Options<AgendasMembersDeleteData, ThrowOnError>) {
+        return (options.client ?? this.client).delete<AgendasMembersDeleteResponses, AgendasMembersDeleteErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+            url: '/agendas/{agendaUid}/members/{memberId}',
+            ...options
+        });
+    }
+    
+    /**
      * Get one of an agenda's members
      *
      * Returns one member of the agenda, or one invitation, by its `id`. Only the agenda's administrators and moderators read its members, through a secret key or an OAuth token.
@@ -640,6 +700,28 @@ export class Members extends HeyApiClient {
             security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
             url: '/agendas/{agendaUid}/members/{memberId}',
             ...options
+        });
+    }
+    
+    /**
+     * Update one of the members
+     *
+     * Changes the role, the contact fields and the answers to the agenda's member form of a member, or the role and the contact fields of an invitation. A field the agenda requires of the caller refuses `null` with `422`; none is required of administrators and moderators. Changing the `email` of an invitation sends it again, to the new address.
+     *
+     * The agenda's administrators change any member, role included. Its moderators change the contact fields and answers of a member whose role is not above theirs, and of an invitation they may send. Every member changes their own contact fields and answers. Only administrators change a role. Anyone else is refused with `403`.
+     *
+     * Demoting the agenda's last administrator is refused with `409`.
+     *
+     */
+    public patch<ThrowOnError extends boolean = false>(options: Options<AgendasMembersPatchData, ThrowOnError>) {
+        return (options.client ?? this.client).patch<AgendasMembersPatchResponses, AgendasMembersPatchErrors, ThrowOnError>({
+            security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+            url: '/agendas/{agendaUid}/members/{memberId}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }
@@ -791,7 +873,7 @@ export class Agendas2 extends HeyApiClient {
     /**
      * Get your membership of one agenda
      *
-     * Returns the authenticated user's membership of one agenda, with their role on it. An agenda the user is not a member of answers `404`.
+     * Returns the authenticated user's membership of one agenda: their role on it and their member record, with their answers to the agenda's member form and whether the record is complete. An agenda the user is not a member of answers `404`.
      *
      */
     public get<ThrowOnError extends boolean = false>(options: Options<MeAgendasGetData, ThrowOnError>) {
