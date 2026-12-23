@@ -334,6 +334,8 @@ describe('searchOperations', () => {
     ['what does the member form ask', 'agendas.members.schema'],
     ['required fields of the member profile', 'agendas.members.schema'],
     ["fill in a member's answers", 'agendas.members.patch'],
+    ['is my member profile complete', 'me.agendas.get'],
+    ['my member record on this agenda', 'me.agendas.get'],
     ['events pending moderation', 'agendas.events.list'],
     ['find an agenda', 'agendas.list'],
     ['add a new event', 'agendas.events.create'],
