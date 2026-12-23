@@ -6304,9 +6304,7 @@ components:
 
     MemberDeletionResult:
       type: object
-      description: >
-        Confirmation returned by a removal: the `id` of the removed member and
-        a `deleted: true` marker.
+      description: Identifies the removed member, or the withdrawn invitation.
       additionalProperties: false
       required: [id, deleted]
       properties:
@@ -8883,9 +8881,7 @@ components:
 
     DeletionResult:
       type: object
-      description: >
-        Confirmation returned by a delete: the uid of the removed resource and a
-        `deleted: true` marker.
+      description: Identifies the removed resource.
       additionalProperties: false
       required: [uid, deleted]
       properties:
