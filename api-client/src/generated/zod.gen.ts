@@ -486,8 +486,7 @@ export const zMemberPatch = z.object({
 });
 
 /**
- * Confirmation returned by a removal: the `id` of the removed member and a `deleted: true` marker.
- *
+ * Identifies the removed member, or the withdrawn invitation.
  */
 export const zMemberDeletionResult = z.object({
     id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
@@ -1232,8 +1231,7 @@ export const zEventPatch = z.object({
 });
 
 /**
- * Confirmation returned by a delete: the uid of the removed resource and a `deleted: true` marker.
- *
+ * Identifies the removed resource.
  */
 export const zDeletionResult = z.object({
     uid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),

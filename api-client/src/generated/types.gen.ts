@@ -976,8 +976,7 @@ export type MemberPatch = {
 };
 
 /**
- * Confirmation returned by a removal: the `id` of the removed member and a `deleted: true` marker.
- *
+ * Identifies the removed member, or the withdrawn invitation.
  */
 export type MemberDeletionResult = {
     id: number;
@@ -2153,8 +2152,7 @@ export type EventLocationRef = {
 };
 
 /**
- * Confirmation returned by a delete: the uid of the removed resource and a `deleted: true` marker.
- *
+ * Identifies the removed resource.
  */
 export type DeletionResult = {
     uid: number;
