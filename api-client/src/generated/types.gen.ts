@@ -4399,7 +4399,7 @@ export type AgendasEventsPatchErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -4465,7 +4465,7 @@ export type AgendasEventsUpdateErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -4633,7 +4633,7 @@ export type AgendasEventsPatchByExtIdErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -4699,7 +4699,7 @@ export type AgendasEventsSetByExtIdErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -6336,7 +6336,7 @@ export type AgendasMembersDeleteErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -6435,7 +6435,7 @@ export type AgendasMembersPatchErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
