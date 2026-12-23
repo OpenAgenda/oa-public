@@ -846,7 +846,7 @@ export const zMeAgendaItemDetailed = z.object({
 });
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ * An agenda the authenticated user is a member of, with their member record on it.
  *
  */
 export const zMeAgenda = z.object({
@@ -1765,7 +1765,7 @@ export const zMeMemberWritable = z.object({
 });
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ * An agenda the authenticated user is a member of, with their member record on it.
  *
  */
 export const zMeAgendaWritable = z.object({

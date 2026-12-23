@@ -825,7 +825,7 @@ export type MeAgendaItemDetailed = {
 };
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ * An agenda the authenticated user is a member of, with their member record on it.
  *
  */
 export type MeAgenda = {
@@ -2791,7 +2791,7 @@ export type MeAgendaItemDetailedWritable = {
 };
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ * An agenda the authenticated user is a member of, with their member record on it.
  *
  */
 export type MeAgendaWritable = {
