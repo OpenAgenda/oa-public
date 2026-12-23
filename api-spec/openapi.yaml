@@ -1234,7 +1234,7 @@ paths:
     post:
       operationId: agendas.events.facetsReport
       tags: [Events]
-      summary: Named, repeatable facet aggregations for an agenda's events
+      summary: Named, repeatable facet aggregations
       x-synonyms:
         [aggregate, stats, statistics, dashboard, report, group by, breakdown]
       description: >
@@ -2951,6 +2951,62 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /agendas/{agendaUid}/members/schema:
+    get:
+      operationId: agendas.members.schema
+      tags: [Members]
+      summary: Members' form
+      x-synonyms: [questionnaire, profile]
+      x-codeSamples:
+        - lang: TypeScript
+          label: Find what the member form asks
+          source: |
+            const { data, error } = await oa.agendas.members.schema({
+              path: { agendaUid: 12345 },
+            });
+            if (error) throw error;
+            // Where each answer goes, and whether the caller must give it.
+            return data.fields
+              .filter((f) => f.path)
+              .map((f) => ({
+                path: f.path,
+                type: f.fieldType,
+                required: f.optional === false,
+                options: f.options?.map((o) => ({ id: o.id, label: o.label })),
+              }));
+      description: >
+        Returns the agenda's member form, as the caller fills it in: the
+        contact fields every member has, with the changes the agenda makes to
+        them, and the questions the agenda adds. Use it to know which answers
+        exist, which are required and what their options are, before reading
+        or writing the answers of members.
+
+
+        A field the caller's role may not read is omitted, and `optional`
+        holds for the caller: administrators and moderators are required to
+        give none. A caller who is not a member of the agenda reads the form as
+        the public does.
+      security:
+        - publicKey: []
+        - secretKey: []
+        - oauth2:
+            - agendas:read
+      parameters:
+        - $ref: '#/components/parameters/AgendaUid'
+      responses:
+        '200':
+          description: The member form.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberFormSchema'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /agendas/{agendaUid}/members/{memberId}:
     get:
       operationId: agendas.members.get
@@ -2994,30 +3050,35 @@ paths:
       operationId: agendas.members.patch
       tags: [Members]
       summary: Update one of the members
-      x-synonyms: [edit, change, role, promote, demote, moderator, contact]
+      x-synonyms:
+        [edit, change, role, promote, demote, moderator, contact, answers]
       x-codeSamples:
         - lang: TypeScript
-          label: Make a member a moderator
+          label: Change a member's role and answers to the member form
           source: |
             const { data, error } = await oa.agendas.members.patch({
               path: { agendaUid: 12345, memberId: 678 },
-              body: { role: 'moderator' },
+              body: {
+                role: 'moderator',
+                // A choice takes the id of its option.
+                additionalFields: { structure_type: 3 },
+              },
             });
             if (error) throw error;
             return data;
       description: >
-        Changes the role or the contact fields of a member, or of an
-        invitation. A contact field the agenda requires of the caller refuses
-        `null` with `422`; none is required of administrators and moderators.
-        Changing the `email` of an invitation sends it again, to the new
-        address.
+        Changes the role, the contact fields and the answers to the agenda's
+        member form of a member, or the role and the contact fields of an
+        invitation. A field the agenda requires of the caller refuses `null`
+        with `422`; none is required of administrators and moderators. Changing
+        the `email` of an invitation sends it again, to the new address.
 
 
         The agenda's administrators change any member, role included. Its
-        moderators change the contact fields of a member whose role is not
-        above theirs, and of an invitation they may send. Every member changes
-        their own contact fields. Only administrators change a role. Anyone
-        else is refused with `403`.
+        moderators change the contact fields and answers of a member whose
+        role is not above theirs, and of an invitation they may send. Every
+        member changes their own contact fields and answers. Only
+        administrators change a role. Anyone else is refused with `403`.
 
 
         Demoting the agenda's last administrator is refused with `409`.
@@ -5630,6 +5691,21 @@ components:
           items:
             $ref: '#/components/schemas/FormSchemaField'
 
+    MemberFormSchema:
+      type: object
+      description: The member form of an agenda, as the caller reads it.
+      required: [fields]
+      additionalProperties: false
+      properties:
+        fields:
+          type: array
+          description: >
+            The fields of the form readable at the caller's access level: the
+            contact fields and the agenda's own (`path` under
+            `additionalFields`).
+          items:
+            $ref: '#/components/schemas/FormSchemaField'
+
     FormSchemaField:
       type: object
       description: >
@@ -5658,9 +5734,10 @@ components:
         path:
           type: string
           description: >
-            Where the field's value lives on an event, as a dotted path:
-            `additionalFields.<field>` for an additional field, the field name
-            itself for a native one. Absent on section separators.
+            Where the field's value lives on the event or the member the form
+            describes, as a dotted path: `additionalFields.<field>` for an
+            additional field, the field name itself for a native one. Absent
+            on section separators.
         fieldType:
           type: string
           description: >
@@ -5723,9 +5800,10 @@ components:
             $ref: '#/components/schemas/AccessLevel'
           description: >
             Access levels allowed to write the field's value. `null` or empty
-            means every caller allowed to write events on the agenda; otherwise
-            your access level must be listed, and a value you send for the field
-            answers `422` with an `unauthorized` issue on it.
+            means every caller allowed to write the event or the member the form
+            describes; otherwise your access level must be listed, and a value
+            you send for the field answers `422` with an `unauthorized` issue on
+            it.
         origin:
           type: [string, 'null']
           enum: [tags, categories, custom, null]
@@ -5767,8 +5845,8 @@ components:
     AccessLevel:
       type: string
       description: >
-        A level of access to an agenda's data, as the field rules of its event
-        form name them.
+        A level of access to an agenda's data, as the field rules of its forms
+        name them.
       enum:
         [
           public,
@@ -5939,7 +6017,7 @@ components:
       description: >
         A member of an agenda, or an invitation waiting for its account. The
         contact fields hold what the member gave the agenda, which can differ
-        from their account.
+        from their account. One the caller may not read is `null`.
       additionalProperties: false
       example:
         id: 678
@@ -5951,6 +6029,9 @@ components:
         phone: '+33 6 12 34 56 78'
         organization: Théâtre du Port
         position: Chargée de communication
+        additionalFields:
+          structure_type: 3
+          newsletter: true
         eventCount: 42
         createdAt: '2024-03-12T09:30:00.000Z'
         updatedAt: '2025-01-08T16:02:11.000Z'
@@ -5964,6 +6045,7 @@ components:
         - phone
         - organization
         - position
+        - additionalFields
         - eventCount
         - createdAt
         - updatedAt
@@ -5990,6 +6072,12 @@ components:
           type: [string, 'null']
         position:
           type: [string, 'null']
+        additionalFields:
+          type: [object, 'null']
+          description: >
+            The member's answers to the agenda's member form, by field name:
+            those of the fields the caller may read, as stored (a choice gives
+            the `id` of its option). `null` for an invitation.
         eventCount:
           type: integer
           description: >
@@ -6068,6 +6156,16 @@ components:
           maxLength: 255
         position:
           type: [string, 'null']
+        additionalFields:
+          type: object
+          description: >
+            Answers to the agenda's member form, by field name, each in the
+            shape its field's `fieldType` sets (a choice takes the `id` of its
+            option). A name that is no question of the form, a field the
+            caller's role may not write and an answer for an invitation are
+            refused with `422`.
+            The answers belong to the member's account: the agendas that share
+            the form share them.
 
     MemberDeletionResult:
       type: object
