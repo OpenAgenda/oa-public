@@ -1,5 +1,54 @@
 # Change Log
 
+## 7.1.0
+
+### Minor Changes
+
+- [#869](https://github.com/OpenAgenda/oa/pull/869) [`8dd53a1`](https://github.com/OpenAgenda/oa/commit/8dd53a1c2db52aa46bb8e41b1f1834d84e159756) Thanks [@clement180](https://github.com/clement180)! - The JSON-LD comes from `@openagenda/sdk-js` instead of a copy of it, and so
+  carries the ticketing data. A date's schema states that date's own availability
+  and booking page and the event's lowest price; the event list's first-to-last
+  span reads the event's ticketing summary.
+
+  Behaviour changes, from the sdk: a cancelled event carries no offer; a past
+  date of an event with a catalogue carries no offer; a status given as a
+  numeric string is read as a number.
+
+  `lib/timings/toEventSchema.js` stays, deprecated, for anything importing that
+  path: an event cut down to one date is read as that date, as the portal's own
+  copy did, so it never states the event summary's availability.
+
+- [#932](https://github.com/OpenAgenda/oa/pull/932) [`7a0ae17`](https://github.com/OpenAgenda/oa/commit/7a0ae178651d71b996876406cb4cfba38da33e5b) Thanks [@clement180](https://github.com/clement180)! - New `scriptJson` template helper, to write data as JSON into an inline
+  `<script>` of your own (`var eventLocation = {{scriptJson event.location}};`).
+  It escapes `<` like the portal's own JSON-LD, so a value holding `</script>`
+  cannot end the element, and needs no triple braces. `json` stays for
+  displaying data as HTML text.
+
+### Patch Changes
+
+- [#1104](https://github.com/OpenAgenda/oa/pull/1104) [`dade2f4`](https://github.com/OpenAgenda/oa/commit/dade2f48b8e903a0123d2b7f6ae3d36e955f7004) Thanks [@kaore](https://github.com/kaore)! - `start-portal` no longer depends on `browser-refresh` (237 packages installed
+  with every portal). In development the server runs under `node --watch` and the
+  page reloads through a small built-in script.
+
+  Templates still refresh without a restart. The server now restarts when a
+  module it imports changes, not on any file of the project: a file it only reads
+  from disk, `.env` included, needs a manual restart. `.browser-refresh` and
+  `.browser-refresh-ignore` are no longer read and can be deleted from a portal.
+
+- [#932](https://github.com/OpenAgenda/oa/pull/932) [`85feb35`](https://github.com/OpenAgenda/oa/commit/85feb35179b0117527802777ebbe7fae17d5fa70) Thanks [@clement180](https://github.com/clement180)! - JSON written into an inline `<script>` escapes `<` as `\u003c` (and
+  U+2028, U+2029 likewise): the JSON-LD
+  of the event pages and lists and the page props of `layout.bottom.hbs`. A
+  title or a label holding `</script>` could end the element and let what
+  follows run as HTML. The public utilities that return this JSON-LD change
+  the same way: `utils.getEventSchemaJSONLD`, and the `JSONLD` field of
+  `utils.detailedTiming`. Parsed, the value is the same; read as a string, it
+  holds `\u003c` where it held `<`. The `json` template helper is unchanged:
+  it is meant for HTML text, where Handlebars escapes it already.
+- Updated dependencies [[`4b380d9`](https://github.com/OpenAgenda/oa/commit/4b380d99b18b6fd3e6ce85732f73b073bc63b8b7), [`e6408f9`](https://github.com/OpenAgenda/oa/commit/e6408f9627d576fe6b782af3b1705ab09db1c998), [`a76f37b`](https://github.com/OpenAgenda/oa/commit/a76f37b13738fe5aa1b62a85af5d4ddaf613ea1a), [`f7f494d`](https://github.com/OpenAgenda/oa/commit/f7f494dc16bcc1c3ba16e452f5a59d0429985467), [`68efa51`](https://github.com/OpenAgenda/oa/commit/68efa515d0fee4e5da0532f942b508c52bdde19e), [`3696cac`](https://github.com/OpenAgenda/oa/commit/3696cacd975c78301116a1fee25747451b131565)]:
+  - @openagenda/md@2.2.0
+  - @openagenda/react-filters@3.3.2
+  - @openagenda/sdk-js@3.2.0
+  - @openagenda/react-shared@3.2.5
+
 ## 7.0.5
 
 ### Patch Changes

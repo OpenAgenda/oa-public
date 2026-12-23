@@ -1,5 +1,57 @@
 # @openagenda/api-client
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1126](https://github.com/OpenAgenda/oa/pull/1126) [`b73e261`](https://github.com/OpenAgenda/oa/commit/b73e261a17c0bf24422c3e9f7b673e9e9bf8a550) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Regenerated: `oa.agendas.members.schema`, and `additionalFields` on `Member` and `MemberPatch`.
+
+- [#998](https://github.com/OpenAgenda/oa/pull/998) [`5c5f917`](https://github.com/OpenAgenda/oa/commit/5c5f91735702aa3211e18423e5a92911a2233172) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Regenerated: `oa.agendas.members.list` and `oa.agendas.members.get`.
+
+- [#1121](https://github.com/OpenAgenda/oa/pull/1121) [`dc58c72`](https://github.com/OpenAgenda/oa/commit/dc58c72f27bdab4d030a63c2574af0e262ea38ae) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Regenerated: `oa.agendas.members.invite`, `oa.agendas.members.patch` and `oa.agendas.members.delete`. The writes of an event type their `409`.
+
+- [#994](https://github.com/OpenAgenda/oa/pull/994) [`9ad7e34`](https://github.com/OpenAgenda/oa/commit/9ad7e34beff047ce40872e8d6d7c743ac6b7ed7d) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Regenerated: the event list and facets take `state`, and `EventSummary` carries it.
+
+- [#1136](https://github.com/OpenAgenda/oa/pull/1136) [`48e2019`](https://github.com/OpenAgenda/oa/commit/48e20192cc575b95221eb79706b590c3dbaedd7e) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Regenerated: `oa.me.agendas.get` answers `MeAgenda`, with the user's member record under `member` (`MeMember`).
+
+- [#996](https://github.com/OpenAgenda/oa/pull/996) [`3dffe3a`](https://github.com/OpenAgenda/oa/commit/3dffe3a47d8282684fdecb600d32013c48d26ae6) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Regenerated: `oa.me.agendas.get`.
+
+- [#1122](https://github.com/OpenAgenda/oa/pull/1122) [`83dfef2`](https://github.com/OpenAgenda/oa/commit/83dfef28fd48ce76f34c644c749f0cec1d60a172) Thanks [@clement180](https://github.com/clement180)! - Regenerated from the contract: `Registration` gains an optional `source`
+  (`offers`), and the new `RegistrationInput` (without it) is
+  what `EventInput` and `EventPatch` take. Do not send back a served entry with
+  `source: offers`: it is a link the read adds from a ticketing source, and the
+  write refuses it. `source` being read-only in the contract, it is `readonly`
+  in the generated types, and the generator also exports `RegistrationWritable`
+  / `zRegistrationWritable`, which `EventWritable.registration` now uses.
+
+- [#1137](https://github.com/OpenAgenda/oa/pull/1137) [`f16e97f`](https://github.com/OpenAgenda/oa/commit/f16e97f0a27b8309b653ff0f98b19baea3435425) Thanks [@clement180](https://github.com/clement180)! - Regenerated: `TimingAvailability` carries a read-only `bookingUrl`, the booking
+  page of one date at one ticketing provider. `TimingWritable` and
+  `TimingAvailabilityWritable` are exported with it.
+
+- [#990](https://github.com/OpenAgenda/oa/pull/990) [`f51c4cb`](https://github.com/OpenAgenda/oa/commit/f51c4cb0a542016ae391d754b24140cd6dbb1b76) Thanks [@clement180](https://github.com/clement180)! - Regenerated from the contract: new `TimingInput` and `TimingAvailabilityInput`
+  types (and their zod schemas), used by `EventInput` and `EventPatch`. They have
+  the same structure as `Timing` and `TimingAvailability`, so existing code keeps
+  compiling. Compiling is not meaning, though: a served row is RESOLVED as of the
+  read, a written row is the provider's RAW word. Do not copy served rows into a
+  write that stores them - a write declaring `availabilityAuthority` for that
+  provider, or rows for an occurrence the event does not have yet (an ordinary
+  write drops the rows of occurrences it already has). There, a row served
+  `salesClosed` because its window elapsed, written back without
+  `closedBySource`, is stored as closed by the provider and never reopens.
+
+  `zTiming` and `zTimingInput` refuse an empty `sourceRef`, as the server
+  already did.
+
+- [#1065](https://github.com/OpenAgenda/oa/pull/1065) [`0d6be66`](https://github.com/OpenAgenda/oa/commit/0d6be66b14dff9a356e053882bcb592196f80c17) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `FormSchemaField` gains `languages?: Array<string>` (and `zFormSchemaField` its schema): present, as an empty list, on a translated field, whose value is given per language. The JSDoc of `AdditionalFields` says that such a field takes a text per language, and that a plain text answers `422`.
+
+  One new optional property; nothing existing changed shape.
+
+- [#647](https://github.com/OpenAgenda/oa/pull/647) [`c1b0ee2`](https://github.com/OpenAgenda/oa/commit/c1b0ee241c4d885a00be030cf1d872a34569238d) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `events.list` (`GET /events`) searches the published events of public agendas indexed in search, whichever agenda publishes them, with the filters, sorts, `fields` and cursor of an agenda's event list, under the `events:transverse` scope. It is reserved to the accounts OpenAgenda gives it to, and answers `403` to any other account, with the new error code `transverse_access_required`. `additionalFields`, `featured` and `sourceAgendaUid` answer `400` there, and so does `availabilityUpdatedAt`, as a filter, a sort or in `fields`. The description of `featured` states that it is `false` on an event read across agendas.
+
+### Patch Changes
+
+- [#1067](https://github.com/OpenAgenda/oa/pull/1067) [`d72b8b6`](https://github.com/OpenAgenda/oa/commit/d72b8b651a9004ae60b80a8610e0845f0727bfe1) Thanks [@bertho-zero](https://github.com/bertho-zero)! - The `EventPatch` and `EventInput` descriptions say how a write sets the event's languages: a partial update keeps the languages it does not send, a replace removes them.
+
 ## 0.10.0
 
 ### Minor Changes

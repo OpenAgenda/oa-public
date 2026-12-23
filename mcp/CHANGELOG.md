@@ -1,5 +1,19 @@
 # @openagenda/mcp
 
+## 1.6.2
+
+### Patch Changes
+
+- [#1060](https://github.com/OpenAgenda/oa/pull/1060) [`da54e45`](https://github.com/OpenAgenda/oa/commit/da54e45a29a0a28e850856f4d092a8f94f5420b8) Thanks [@bertho-zero](https://github.com/bertho-zero)! - The contract test lists the `int64` format of array items among the constructs
+  a `search_docs` card leaves out, as it already does for scalar properties.
+
+- [#996](https://github.com/OpenAgenda/oa/pull/996) [`7c72153`](https://github.com/OpenAgenda/oa/commit/7c7215334cfbcc2a7f74f9ef7832843d07110e7b) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `search_docs` answers "what is my role on this agenda" with `me.agendas.get` on a full card.
+
+- [#990](https://github.com/OpenAgenda/oa/pull/990) [`bac9ceb`](https://github.com/OpenAgenda/oa/commit/bac9ceb44922cb2f7afca14f1eda050d08d01c2d) Thanks [@clement180](https://github.com/clement180)! - Docs and tests name `TimingInput`, the occurrence shape a request body now
+  references, instead of `Timing`.
+- Updated dependencies [[`e1edd0c`](https://github.com/OpenAgenda/oa/commit/e1edd0c0c3202680d4325b2d118c1afa8c823805), [`025db07`](https://github.com/OpenAgenda/oa/commit/025db073eefc0bec328dd7e6c53f6c0c84ce23cb), [`3286455`](https://github.com/OpenAgenda/oa/commit/3286455130ce5af0f15342e8b1d9e13f131fa956), [`6f7ddba`](https://github.com/OpenAgenda/oa/commit/6f7ddba86cc7560f2483f70709622916ee39f061), [`0eb4672`](https://github.com/OpenAgenda/oa/commit/0eb4672fd420576222068f945ab747e52d272245), [`7d793d5`](https://github.com/OpenAgenda/oa/commit/7d793d555a911c2a06f01e83aafdd0bd1225234b), [`ad64ea5`](https://github.com/OpenAgenda/oa/commit/ad64ea5396aac827de5eb5a48d3b404360b45a8e), [`94d0006`](https://github.com/OpenAgenda/oa/commit/94d0006b73cfed9823ffac13fe09eeeefb10cb5d), [`60e03ce`](https://github.com/OpenAgenda/oa/commit/60e03ce648d8727ae4e11e503421ab53ac38d507), [`5a79a0d`](https://github.com/OpenAgenda/oa/commit/5a79a0d3afd40201f7649139ce3585f82063c458), [`53e78d9`](https://github.com/OpenAgenda/oa/commit/53e78d99737a647a8d01146a883c890e56be842c), [`ef4ea77`](https://github.com/OpenAgenda/oa/commit/ef4ea77bc5152cd44fdaf3c71663e629f92e8d93), [`509edd7`](https://github.com/OpenAgenda/oa/commit/509edd79b120c46bedc30e0a00df947ea6afbe19), [`c1b0ee2`](https://github.com/OpenAgenda/oa/commit/c1b0ee241c4d885a00be030cf1d872a34569238d), [`92b9d43`](https://github.com/OpenAgenda/oa/commit/92b9d43187ba8b394e1d3f2fd719bd6cd53f1de7)]:
+  - @openagenda/api-spec@0.11.0
+
 ## 1.6.1
 
 ### Patch Changes

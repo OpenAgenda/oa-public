@@ -1,5 +1,39 @@
 # @openagenda/uikit
 
+## 0.7.0
+
+### Minor Changes
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`33a4d58`](https://github.com/OpenAgenda/oa/commit/33a4d58f4deaa990033bceef8ae9c337219bf79b) Thanks [@kaore](https://github.com/kaore)! - An error is one red: `fg.error` and `border.error` both become `red.600` (4.83:1 on white), in place of the dull `red.700` text beside a `red.500` border. `bg.error` becomes `danger.50` so that this red still reads on it. Error text is not meant for the page's grey ground: forms sit on a white surface.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`13a0fe9`](https://github.com/OpenAgenda/oa/commit/13a0fe941b0175e011239a0db5d647602753c647) Thanks [@kaore](https://github.com/kaore)! - The frame of a field (input, textarea, select, native select, combobox) is drawn once, in `recipes/fieldFrame.ts`: a soft halo around the focus ring, and a refused field whose border reads twice as thick. The resting border of controls (`border.control`) becomes a cool grey, `control.border` (`#7c8794`, 3.65:1 on white), in place of the neutral `oaGray.500`. The tags input takes the same frame: resting border, height, focus halo and refused border. What is attached to a field (`InputAddon`) takes its border, its corners and its default size.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`02eb3ab`](https://github.com/OpenAgenda/oa/commit/02eb3abc87c7e18e3945abe309344bd7a9305661) Thanks [@kaore](https://github.com/kaore)! - What one acts on in a form takes a new semantic radius, `control` (a step rounder than the rest, the corners of the legacy form inputs): fields where a value is typed or picked (input, textarea, select, native select, combobox, tags input, the rich text editor) and buttons, so that a button and an input side by side are of one family. Dialogs, menus and surfaces keep `l1`/`l2`/`l3`.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`efe2130`](https://github.com/OpenAgenda/oa/commit/efe213041fede67a1ecca307357195c0a208ef87) Thanks [@kaore](https://github.com/kaore)! - Fields (input, textarea, select, native select, combobox, tags input) are `sm` by default, as buttons are: a field and a button left to their defaults are the same height. Their text is inset by 14px at `sm` and `md`. A field takes the focus in the palette's own colour (`primary.solid`) rather than `focusRing`, and its placeholder is the new `control.placeholder` (`#6b7280`, 4.83:1 on white). The rich text editor takes the same focus (colour and halo), refused border and inset as the other fields.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`1b70fd2`](https://github.com/OpenAgenda/oa/commit/1b70fd2b04b2cd1fb3ee308fb857643bba9e2344) Thanks [@kaore](https://github.com/kaore)! - `MarkdownEditor` has a full-screen button at the end of its toolbar (labels `fullscreen` and `exitFullscreen`): Escape, or the focus leaving the editor, gives the screen back. It also takes `spellCheck`, applied to its text area.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`ce8ccc2`](https://github.com/OpenAgenda/oa/commit/ce8ccc21ac0b787c1f6ed73f760db50a827ed5a1) Thanks [@kaore](https://github.com/kaore)! - SortableList: a row may show `content` in place of its label — a head that opens on details, a title with its icons — the label still naming it for the handle and the announcements.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`1cd391f`](https://github.com/OpenAgenda/oa/commit/1cd391fd988533cb8b8e34ee8fc442ed10a3a1c0) Thanks [@kaore](https://github.com/kaore)! - `SortableList` takes `dragRows`: rows are then dragged from anywhere on them with a mouse, while a click on what a row holds still reaches it. The handle stays for the keyboard and for touch, and now has `touch-action: none`.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`ac83ee5`](https://github.com/OpenAgenda/oa/commit/ac83ee5148c5994a604aebac18216ba15f739d14) Thanks [@kaore](https://github.com/kaore)! - Tag: `closeLabel` names the close button of a closable tag, which shows a cross only.
+
+### Patch Changes
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`effbd29`](https://github.com/OpenAgenda/oa/commit/effbd29d62767da801dde435b54aad2c8af61366) Thanks [@kaore](https://github.com/kaore)! - The border of a control at rest (a new token, `border.control`: inputs, textareas, selects, checkboxes, radios, the rich text editors) is darkened to stand at 3:1 from its ground (RGAA 3.3), and the combobox input takes it too. `border.emphasized` keeps Chakra's value: it also frames plain boxes.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`d0dbf00`](https://github.com/OpenAgenda/oa/commit/d0dbf00504aa577639ea3d0748917f9975449955) Thanks [@kaore](https://github.com/kaore)! - FileUploadDropzone: with `disableClick`, the drop area is a plain block (no role, no name) that still takes dropped files, so a `FileUploadButton` may sit inside it without nesting two controls.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`12a9da0`](https://github.com/OpenAgenda/oa/commit/12a9da0db62edd1ae931aaa7fdbd470028977460) Thanks [@kaore](https://github.com/kaore)! - `MarkdownEditor` gives its `lang` to the text area alone, not to the toolbar around it: the language of the text being written is not that of the buttons.
+
+- [#979](https://github.com/OpenAgenda/oa/pull/979) [`5e2baf5`](https://github.com/OpenAgenda/oa/commit/5e2baf522e9c7266644675e73f9ada81516cea0a) Thanks [@kaore](https://github.com/kaore)! - Tag: the `surface` (default) and `subtle` variants pair both ends of their palette, as Badge does, for their text to reach 4.5:1 (RGAA 3.2).
+
+- [#656](https://github.com/OpenAgenda/oa/pull/656) [`cb95527`](https://github.com/OpenAgenda/oa/commit/cb95527290e917c403c988f891a1c0302aa71323) Thanks [@bertho-zero](https://github.com/bertho-zero)! - The rule for error reds now matches the tokens: they follow the ground the form sits on, one red for text and border in light mode, and in dark mode the text one step lighter than the border (`red.300` over `red.400`). No token value changes.
+
+- [#1176](https://github.com/OpenAgenda/oa/pull/1176) [`df5ae1f`](https://github.com/OpenAgenda/oa/commit/df5ae1fc6a01b3e6160c60bcbc2ba90a3dc3dcbb) Thanks [@kaore](https://github.com/kaore)! - `warning.contrast`, the text on a solid `warning` ground (tags, badges, buttons), goes from white to a dark grey: 1.98:1 becomes 6.4:1 (RGAA 3.2).
+
 ## 0.6.0
 
 ### Minor Changes

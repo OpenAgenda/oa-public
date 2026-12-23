@@ -1,5 +1,13 @@
 # Change Log
 
+## 3.2.5
+
+### Patch Changes
+
+- Updated dependencies [[`effbd29`](https://github.com/OpenAgenda/oa/commit/effbd29d62767da801dde435b54aad2c8af61366), [`33a4d58`](https://github.com/OpenAgenda/oa/commit/33a4d58f4deaa990033bceef8ae9c337219bf79b), [`13a0fe9`](https://github.com/OpenAgenda/oa/commit/13a0fe941b0175e011239a0db5d647602753c647), [`02eb3ab`](https://github.com/OpenAgenda/oa/commit/02eb3abc87c7e18e3945abe309344bd7a9305661), [`efe2130`](https://github.com/OpenAgenda/oa/commit/efe213041fede67a1ecca307357195c0a208ef87), [`d0dbf00`](https://github.com/OpenAgenda/oa/commit/d0dbf00504aa577639ea3d0748917f9975449955), [`1b70fd2`](https://github.com/OpenAgenda/oa/commit/1b70fd2b04b2cd1fb3ee308fb857643bba9e2344), [`12a9da0`](https://github.com/OpenAgenda/oa/commit/12a9da0db62edd1ae931aaa7fdbd470028977460), [`4b380d9`](https://github.com/OpenAgenda/oa/commit/4b380d99b18b6fd3e6ce85732f73b073bc63b8b7), [`ce8ccc2`](https://github.com/OpenAgenda/oa/commit/ce8ccc21ac0b787c1f6ed73f760db50a827ed5a1), [`1cd391f`](https://github.com/OpenAgenda/oa/commit/1cd391fd988533cb8b8e34ee8fc442ed10a3a1c0), [`ac83ee5`](https://github.com/OpenAgenda/oa/commit/ac83ee5148c5994a604aebac18216ba15f739d14), [`5e2baf5`](https://github.com/OpenAgenda/oa/commit/5e2baf522e9c7266644675e73f9ada81516cea0a), [`cb95527`](https://github.com/OpenAgenda/oa/commit/cb95527290e917c403c988f891a1c0302aa71323), [`df5ae1f`](https://github.com/OpenAgenda/oa/commit/df5ae1fc6a01b3e6160c60bcbc2ba90a3dc3dcbb)]:
+  - @openagenda/uikit@0.7.0
+  - @openagenda/md@2.2.0
+
 ## 3.2.4
 
 ### Patch Changes

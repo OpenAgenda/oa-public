@@ -1,5 +1,12 @@
 # Change Log
 
+## 2.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @openagenda/react-shared@3.2.5
+
 ## 2.2.0
 
 ### Minor Changes

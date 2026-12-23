@@ -1,5 +1,12 @@
 # @openagenda/word-exports
 
+## 0.3.3
+
+### Patch Changes
+
+- [#1054](https://github.com/OpenAgenda/oa/pull/1054) [`7fbe55f`](https://github.com/OpenAgenda/oa/commit/7fbe55fc8da301e1b73e9268427c58545b9eefd4) Thanks [@kaore](https://github.com/kaore)! - Replace the real organiser emails and phone numbers carried by the test fixtures
+  with fictional ones.
+
 ## 0.3.2
 
 ### Patch Changes

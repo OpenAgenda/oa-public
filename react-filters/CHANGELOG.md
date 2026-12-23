@@ -1,5 +1,14 @@
 # Change Log
 
+## 3.3.2
+
+### Patch Changes
+
+- [#1176](https://github.com/OpenAgenda/oa/pull/1176) [`e6408f9`](https://github.com/OpenAgenda/oa/commit/e6408f9627d576fe6b782af3b1705ab09db1c998) Thanks [@kaore](https://github.com/kaore)! - Name the date range filter's fields, month and year lists, and previous and next month buttons, and read each day with its month and year. The active filter badges say what they do in their accessible name, not only in their `title`.
+
+- Updated dependencies []:
+  - @openagenda/react-shared@3.2.5
+
 ## 3.3.1
 
 ### Patch Changes

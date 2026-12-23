@@ -1,5 +1,12 @@
 # @openagenda/pdf-exports
 
+## 0.2.3
+
+### Patch Changes
+
+- [#1054](https://github.com/OpenAgenda/oa/pull/1054) [`a08b2a9`](https://github.com/OpenAgenda/oa/commit/a08b2a9927f623b8ae060415221f7598b6a80366) Thanks [@kaore](https://github.com/kaore)! - Stop shipping the test fixtures and renders in the package, and replace the real
+  organiser emails and phone numbers they carried with fictional ones.
+
 ## 0.2.2
 
 ### Patch Changes

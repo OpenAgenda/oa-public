@@ -1,5 +1,20 @@
 # Change Log
 
+## 3.0.2
+
+### Patch Changes
+
+- [#674](https://github.com/OpenAgenda/oa/pull/674) [`7feef6e`](https://github.com/OpenAgenda/oa/commit/7feef6e7a24853ea6b7116d08fa374645a7ba7c3) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Remove the `dialog/index` template. Its only renderer was the restricted-access
+  page of the agenda IP allowlist, which is gone. `dialog/style.scss` stays: the
+  auth pages still import it.
+
+- [#575](https://github.com/OpenAgenda/oa/pull/575) [`b9b18e8`](https://github.com/OpenAgenda/oa/commit/b9b18e8a4b9e49d1c021b73e7bbf92f998d3d970) Thanks [@kaore](https://github.com/kaore)! - Take Facebook out of the sign-in and admin mockups: the social sign-in
+  partial loses its Facebook button, the admin navs their Facebook tab, and the
+  user-settings mockup no longer loads a real Facebook profile picture.
+
+- [#1054](https://github.com/OpenAgenda/oa/pull/1054) [`864613a`](https://github.com/OpenAgenda/oa/commit/864613a437d7e50fbaac03aab8525c4b402255f2) Thanks [@kaore](https://github.com/kaore)! - Replace the real-looking emails, phone numbers and names in the mockups with
+  fictional ones.
+
 ## 3.0.1
 
 ### Patch Changes

@@ -1,5 +1,80 @@
 # @openagenda/api-spec
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1140](https://github.com/OpenAgenda/oa/pull/1140) [`e1edd0c`](https://github.com/OpenAgenda/oa/commit/e1edd0c0c3202680d4325b2d118c1afa8c823805) Thanks [@bertho-zero](https://github.com/bertho-zero)! - A per-agenda key reads its own agenda, private or not, as a member with the
+  reader role does: its published events only. It no longer reads the events
+  being moderated or refused, the `events.all` statistics of the overview, nor
+  the fields kept for moderators and administrators, and its `search` no longer
+  matches the private data of the members who contributed the events.
+
+- [#1126](https://github.com/OpenAgenda/oa/pull/1126) [`025db07`](https://github.com/OpenAgenda/oa/commit/025db073eefc0bec328dd7e6c53f6c0c84ce23cb) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `agendas.members.schema` (`GET /agendas/{agendaUid}/members/schema`) serves an agenda's member form as the caller fills it in, under `agendas:read`. `Member` gains `additionalFields`, the answers to that form the caller may read (`null` for an invitation), and `agendas.members.patch` writes them under `additionalFields`, refusing with `422` a name the form does not declare, a field the caller's role may not write and an answer for an invitation.
+
+- [#998](https://github.com/OpenAgenda/oa/pull/998) [`3286455`](https://github.com/OpenAgenda/oa/commit/3286455130ce5af0f15342e8b1d9e13f131fa956) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `agendas.members.list` (`GET /agendas/{agendaUid}/members`) and `agendas.members.get` (`GET /agendas/{agendaUid}/members/{memberId}`) read an agenda's members and pending invitations, with their role, contact details and event count, filterable by role and status. Reserved to the agenda's administrators and moderators, under the `members:read` scope.
+
+- [#1121](https://github.com/OpenAgenda/oa/pull/1121) [`6f7ddba`](https://github.com/OpenAgenda/oa/commit/6f7ddba86cc7560f2483f70709622916ee39f061) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `agendas.members.invite` (`POST /agendas/{agendaUid}/members`), `agendas.members.patch` (`PATCH /agendas/{agendaUid}/members/{memberId}`) and `agendas.members.delete` (`DELETE /agendas/{agendaUid}/members/{memberId}`) invite someone to an agenda by email, change a member's role or contact details, and remove a member or withdraw an invitation, under the agenda's own rules and the `members:write` scope. A token or a key granted `members:write` without `members:read` is answered the `id` of the member alone (`MemberWriteResult`, `Member` or `MemberRef`). Demoting or removing the agenda's last administrator answers `409` with the new `last_administrator` error code; `conflict` joins the error codes as well. The writes of an event (`agendas.events.update`, `patch`, `setByExtId` and `patchByExtId`) declare the `409` they answer when they lose to concurrent writes.
+
+- [#994](https://github.com/OpenAgenda/oa/pull/994) [`7d793d5`](https://github.com/OpenAgenda/oa/commit/7d793d555a911c2a06f01e83aafdd0bd1225234b) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `agendas.events.list` and the event facets take a `state` filter (moderation states `-1` to `2`). A state other than published takes a moderator or administrator role on the agenda; any other caller gets `403`. `EventSummary` carries the event's `state`, so a list filtered by state says which event is in which without `detailed`.
+
+- [#1136](https://github.com/OpenAgenda/oa/pull/1136) [`94d0006`](https://github.com/OpenAgenda/oa/commit/94d0006b73cfed9823ffac13fe09eeeefb10cb5d) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `me.agendas.get` answers `MeAgenda`: the membership as before, plus `member`, the user's member record on the agenda (`MeMember`): its `id`, which edits it, the contact fields, the answers to the member form their role reads, and `valid`, `false` while a required field of the form has no answer or a stored value is refused by the form.
+
+- [#996](https://github.com/OpenAgenda/oa/pull/996) [`60e03ce`](https://github.com/OpenAgenda/oa/commit/60e03ce648d8727ae4e11e503421ab53ac38d507) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `me.agendas.get` (`GET /me/agendas/{agendaUid}`) returns the authenticated user's membership of one agenda, with their role on it; `404` when they are not a member.
+
+- [#1122](https://github.com/OpenAgenda/oa/pull/1122) [`5a79a0d`](https://github.com/OpenAgenda/oa/commit/5a79a0d3afd40201f7649139ce3585f82063c458) Thanks [@clement180](https://github.com/clement180)! - `registration` has a read shape and a write shape: `Registration` (served) and
+  `RegistrationInput` (written, referenced by `EventInput` and `EventPatch`). The
+  read shape declares `source`, which tells an entry the organiser wrote from one
+  that is not theirs: `offers` on a booking link the read adds from a ticketing
+  source. Such a link is not stored, and sending it back in `RegistrationInput`
+  answers `422`; to keep a link of your own, write it without `source`.
+  `Registration.source` is declared `readOnly`.
+
+- [#1137](https://github.com/OpenAgenda/oa/pull/1137) [`53e78d9`](https://github.com/OpenAgenda/oa/commit/53e78d99737a647a8d01146a883c890e56be842c) Thanks [@clement180](https://github.com/clement180)! - `TimingAvailability` declares `bookingUrl`, read-only: the booking page of one
+  date at one ticketing provider, served on that date's inventory row when the
+  source gave one. The API served the row without it until now. A row without it
+  falls back on the provider's event-level page in `offersAggregate.links`. The
+  key is never written on a row: `TimingAvailabilityInput` does not declare it.
+
+  A write that reads such a row refuses the key (`422` `offers.invalid`): a read
+  sent back as is on a row the caller claims, on an occurrence sent without its
+  `id`, or as a create, has to remove it first. A row only carried back is not
+  read, and that write is unchanged.
+
+- [#990](https://github.com/OpenAgenda/oa/pull/990) [`ef4ea77`](https://github.com/OpenAgenda/oa/commit/ef4ea77bc5152cd44fdaf3c71663e629f92e8d93) Thanks [@clement180](https://github.com/clement180)! - An occurrence and its inventory rows have a read shape and a write shape:
+  `Timing` / `TimingInput` and `TimingAvailability` / `TimingAvailabilityInput`.
+  `EventInput` and `EventPatch` now reference the write shapes. The two pairs
+  are identical in structure today; what differs is what each says: a served row
+  carries the provider's word RESOLVED as of the read, a written row carries the
+  provider's RAW word. This is what lets a later version declare fields that only
+  a read computes (such as a per-date booking URL) without the write accepting
+  them. No request or response changes.
+
+  The write shapes now describe what to send: `TimingAvailabilityInput.closedBySource`
+  says that an absent flag reads as `true` (a `salesClosed` sent without it is
+  never reopened by its window), so a window closure has to send `false`, or
+  better not be sent as `salesClosed` at all.
+
+  `Timing.sourceRef` and `TimingInput.sourceRef` declare `minLength: 1`: the
+  server already refused an empty `sourceRef` with a `422`, which the contract
+  did not say.
+
+- [#1065](https://github.com/OpenAgenda/oa/pull/1065) [`509edd7`](https://github.com/OpenAgenda/oa/commit/509edd79b120c46bedc30e0a00df947ea6afbe19) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Event writes refuse a translated field (`title`, `description`, `longDescription`, `conditions`, `keywords`, or a translated additional field) sent as a text without a language (`422`). Such a text was copied into languages the server picked: those of the event, the `lang` header or `en`, or, on a partial update without a `lang` header, dropped.
+
+  `FormSchemaField` declares `languages`, which the event form schema already served without the contract saying so: present, as an empty list, on a translated field, whose value is given per language. `AdditionalFields` says that such a field takes a text per language, and that a plain text answers `422`.
+
+- [#647](https://github.com/OpenAgenda/oa/pull/647) [`c1b0ee2`](https://github.com/OpenAgenda/oa/commit/c1b0ee241c4d885a00be030cf1d872a34569238d) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `events.list` (`GET /events`) searches the published events of public agendas indexed in search, whichever agenda publishes them, with the filters, sorts, `fields` and cursor of an agenda's event list, under the `events:transverse` scope. It is reserved to the accounts OpenAgenda gives it to, and answers `403` to any other account, with the new error code `transverse_access_required`. `additionalFields`, `featured` and `sourceAgendaUid` answer `400` there, and so does `availabilityUpdatedAt`, as a filter, a sort or in `fields`. The description of `featured` states that it is `false` on an event read across agendas.
+
+### Patch Changes
+
+- [#1067](https://github.com/OpenAgenda/oa/pull/1067) [`0eb4672`](https://github.com/OpenAgenda/oa/commit/0eb4672fd420576222068f945ab747e52d272245) Thanks [@bertho-zero](https://github.com/bertho-zero)! - A partial update of an event changes only the languages its translated fields send: the others keep their text. Sending every translated field in one language no longer removes the other languages. A replace removes the languages its body leaves out, instead of answering `422` when an omitted field still carried one.
+
+- [#1051](https://github.com/OpenAgenda/oa/pull/1051) [`ad64ea5`](https://github.com/OpenAgenda/oa/commit/ad64ea5396aac827de5eb5a48d3b404360b45a8e) Thanks [@bertho-zero](https://github.com/bertho-zero)! - Event writes refuse a translated field sent as a list (`422`), `[]` included: `keywords` takes lists by language, as `{ "fr": ["jazz"] }`, and `null` clears an optional field. A list without a language was filed under `en` alone; on a partial update, it replaced the other languages.
+
+- [#1100](https://github.com/OpenAgenda/oa/pull/1100) [`92b9d43`](https://github.com/OpenAgenda/oa/commit/92b9d43187ba8b394e1d3f2fd719bd6cd53f1de7) Thanks [@kaore](https://github.com/kaore)! - The description of the contract opens with a warning: the v3 API is a draft,
+  not stable yet, and may change without notice until `3.0.0` is released. The
+  reference shows it at the top of its introduction.
+
 ## 0.10.0
 
 ### Minor Changes

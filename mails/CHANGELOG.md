@@ -1,5 +1,12 @@
 # Change Log
 
+## 6.1.2
+
+### Patch Changes
+
+- [#1054](https://github.com/OpenAgenda/oa/pull/1054) [`0e51981`](https://github.com/OpenAgenda/oa/commit/0e5198164f4f30bc5d898124d5d8665c6cab9aba) Thanks [@kaore](https://github.com/kaore)! - Stop shipping the tests in the package, and send the test mails to a reserved
+  example.org address instead of a personal one.
+
 ## 6.1.1
 
 ### Patch Changes

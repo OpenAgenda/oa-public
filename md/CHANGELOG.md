@@ -1,5 +1,18 @@
 # @openagenda/md
 
+## 2.2.0
+
+### Minor Changes
+
+- [#750](https://github.com/OpenAgenda/oa/pull/750) [`4b380d9`](https://github.com/OpenAgenda/oa/commit/4b380d99b18b6fd3e6ce85732f73b073bc63b8b7) Thanks [@bertho-zero](https://github.com/bertho-zero)! - `fromMarkdownToHTML` takes an `externalLinkRel` option: the `rel` set on every
+  link that leaves the site (an absolute web address, off `selfDomain` when one
+  is given), raw HTML `<a>` included. `USER_CONTENT` is the preset for text
+  written by users, `{ externalLinkRel: 'ugc nofollow' }`. Without the option,
+  the output is unchanged.
+
+  `sanitizeHTML(html, options)` cleans HTML that does not come from markdown, with
+  the same `externalLinkRel` and `selfDomain` options.
+
 ## 2.1.0
 
 ### Minor Changes

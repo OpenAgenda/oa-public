@@ -1,5 +1,78 @@
 # Change Log
 
+## 3.2.0
+
+### Minor Changes
+
+- [#898](https://github.com/OpenAgenda/oa/pull/898) [`f7f494d`](https://github.com/OpenAgenda/oa/commit/f7f494dc16bcc1c3ba16e452f5a59d0429985467) Thanks [@clement180](https://github.com/clement180)! - New `toEventGraph(event, options)`: the JSON-LD of an event page that shows
+  several dates, as one `Event` per date still to come, gathered in a `@graph`
+  under a single `@context`. Each node is `toEventSchema` with that date as its
+  `timing` option, so it states the date's own availability and booking page,
+  never the event summary's. Each node gets its own `@id`, the page `url` plus
+  the date's begin as a UTC instant, so that JSON-LD readers do not merge the
+  dates back into one event.
+
+  At most `EVENT_GRAPH_MAX_TIMINGS` (20) dates, soonest first. `limit` lowers
+  that cap: a whole number from 1 to 20, anything else throws a `TypeError`.
+  Dates whose bounds are not instants a `Date` can hold are left out. `now` is
+  read once for every node, and throws a `TypeError` when it is not an instant.
+
+  `null` when no date is left to come, except for a postponed event (status 4):
+  it keeps its date that ends last, with `EventPostponed`, as Google asks until
+  the new date is known. A postponed event carries no offer on any date. Each
+  node hands `formatDate` the instant it judged, as a UTC ISO string, so a bound
+  `toInstant` reads differently from the caller's formatter (a lower-case `z`)
+  is not shifted.
+
+  Behaviour change for `toEventSchema` callers: `now` must be a finite instant
+  within what a `Date` can hold (`Infinity` or a huge number now throws a
+  `TypeError`, whose message starts with `schema-org:`), and a bound given as
+  epoch milliseconds outside that range is treated as unreadable.
+
+- [#869](https://github.com/OpenAgenda/oa/pull/869) [`68efa51`](https://github.com/OpenAgenda/oa/commit/68efa515d0fee4e5da0532f942b508c52bdde19e) Thanks [@clement180](https://github.com/clement180)! - `toEventSchema` reads the ticketing summary (`offersAggregate`) when the event
+  has one: `offers` now carries the lowest price and its currency (converted with
+  the currency's own exponent), the booking page of the ticketing source, and an
+  availability taken from the catalogue — `InStock` or `SoldOut`, the two of the
+  three values Google reads for an event ticket that OpenAgenda can state, left
+  out rather than guessed otherwise. An event without a catalogue keeps the
+  previous registration-link offer.
+
+  New option `timing`: the schema then describes that one date of the event —
+  its dates, its own availability rows and its booking page — and never borrows
+  the event summary, whose "available" means "some date sells". The booking page
+  is the selling source's page for the date, else its catalogue link, else the
+  organiser's own registration link; never a catalogue link when the provider
+  sells through two shops, nor one the date may not be sold through. A past date
+  of an event with a catalogue carries no offer. New option `now` (epoch
+  milliseconds or a `Date`; anything else throws a `TypeError`), the instant a
+  date is judged past against.
+
+  Behaviour changes:
+
+  - A cancelled event no longer carries any offer, with or without a catalogue:
+    it used to keep its registration link marked `InStock`.
+  - `status` and `attendanceMode` given as numeric strings (`'5'`, `'6'`) are
+    read as numbers, for `eventStatus`, `eventAttendanceMode` and the offer.
+  - Booking and registration links are absolute http(s) URLs only: one
+    without a scheme is left out rather than guessed.
+  - `image` reads the responsive shape (`{ src }`, from `includeResponsiveImage`)
+    and is left out when it cannot be read, instead of `"undefinedundefined"`.
+
+  New exports: `httpUrl`, `providerBookingUrl` and `rowBookingUrl`, the booking
+  link rule the event page and the JSON-LD share.
+
+  New dependency: `@openagenda/utils`.
+
+### Patch Changes
+
+- [#1054](https://github.com/OpenAgenda/oa/pull/1054) [`a76f37b`](https://github.com/OpenAgenda/oa/commit/a76f37b13738fe5aa1b62a85af5d4ddaf613ea1a) Thanks [@kaore](https://github.com/kaore)! - Replace the personal email and phone number in the test data with fictional ones.
+
+- [#1122](https://github.com/OpenAgenda/oa/pull/1122) [`3696cac`](https://github.com/OpenAgenda/oa/commit/3696cacd975c78301116a1fee25747451b131565) Thanks [@clement180](https://github.com/clement180)! - The JSON-LD tells the organiser's own registration link from a ticketing
+  source's by the `source: 'offers'` marker the API now puts on the links it
+  adds, rather than by comparing URLs with `offersAggregate.links`: a link the
+  organiser typed is theirs even when it is the ticketing's URL. Needs an API
+  that serves the marker.
+
 ## 3.1.0
 
 ### Minor Changes
