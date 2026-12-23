@@ -873,7 +873,7 @@ export class Agendas2 extends HeyApiClient {
     /**
      * Get your membership of one agenda
      *
-     * Returns the authenticated user's membership of one agenda: their role on it and their member record, with their answers to the agenda's member form and whether the record is complete. An agenda the user is not a member of answers `404`.
+     * Returns the authenticated user's membership of one agenda, with their role on it. An agenda the user is not a member of answers `404`.
      *
      */
     public get<ThrowOnError extends boolean = false>(options: Options<MeAgendasGetData, ThrowOnError>) {
