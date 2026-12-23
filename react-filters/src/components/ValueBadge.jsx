@@ -22,12 +22,15 @@ export default function ValueBadge({ label, title, onRemove, disabled }) {
 
   const valueLabel = getLocaleValue(label, intl.locale);
 
+  // What the button does: a title alone is not read by most screen readers. The
+  // same in both, or the title is read as well, as a description.
+  const name = [valueLabel, titleLabel].filter(Boolean).join(', ');
+
   return (
     <button
       type="button"
-      title={titleLabel}
-      // What the button does: a title alone is not read by most screen readers
-      aria-label={[valueLabel, titleLabel].filter(Boolean).join(', ')}
+      title={name}
+      aria-label={name}
       className={classNames(
         'btn badge badge-pill badge-info margin-right-xs oa-filters-value-badge',
         { disabled },

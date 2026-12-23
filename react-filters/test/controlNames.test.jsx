@@ -45,9 +45,13 @@ describe('accessible names of the filter controls', () => {
       </IntlProvider>,
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Jazz, Remove filter (Keywords)' }),
-    );
+    const badge = screen.getByRole('button', {
+      name: 'Jazz, Remove filter (Keywords)',
+    });
+    // Another title would be read as well, as a description
+    expect(badge.title).toBe('Jazz, Remove filter (Keywords)');
+
+    fireEvent.click(badge);
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 });
