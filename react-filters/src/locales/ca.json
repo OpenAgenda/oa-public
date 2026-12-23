@@ -1,4 +1,10 @@
 {
+  "ReactFilters.DateRangePicker.endDate": "Data de fi",
+  "ReactFilters.DateRangePicker.month": "Mes",
+  "ReactFilters.DateRangePicker.nextMonth": "Mes següent",
+  "ReactFilters.DateRangePicker.previousMonth": "Mes anterior",
+  "ReactFilters.DateRangePicker.startDate": "Data d'inici",
+  "ReactFilters.DateRangePicker.year": "Any",
   "ReactFilters.messages.filterTitles.age": "Edat",
   "ReactFilters.messages.filterTitles.valid": "Conformitat",
   "ReactFilters.messages.valid.invalid": "No conforme",
