@@ -2889,7 +2889,7 @@ paths:
               body: { email: 'camille.martin@example.org', role: 'contributor' },
             });
             if (error) throw error;
-            return data.status; // 'active' or 'invited'
+            return data;
       description: >
         Adds the person at `email` to the agenda's members with `role`, and
         sends them an email from the caller. When a user account carries the
@@ -2906,6 +2906,10 @@ paths:
         The agenda's administrators invite any role. Its moderators invite a
         role below theirs, and moderators when the agenda's settings allow
         it. Anyone else is refused with `403`.
+
+
+        A token or a key granted `members:write` without `members:read` is
+        answered the `id` of the member alone.
       security:
         - secretKey: []
         - oauth2:
@@ -2924,7 +2928,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Member'
+                $ref: '#/components/schemas/MemberWriteResult'
         '201':
           description: The new member.
           headers:
@@ -2937,7 +2941,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Member'
+                $ref: '#/components/schemas/MemberWriteResult'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -3082,6 +3086,10 @@ paths:
 
 
         Demoting the agenda's last administrator is refused with `409`.
+
+
+        A token or a key granted `members:write` without `members:read` is
+        answered the `id` of the member alone.
       security:
         - secretKey: []
         - oauth2:
@@ -3101,7 +3109,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Member'
+                $ref: '#/components/schemas/MemberWriteResult'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -6227,6 +6235,24 @@ components:
           type: string
           format: date-time
           readOnly: true
+
+    MemberWriteResult:
+      description: >
+        What a write answers: the member, or its `id` alone to a token or a
+        key granted `members:write` without `members:read`.
+      oneOf:
+        - $ref: '#/components/schemas/Member'
+        - $ref: '#/components/schemas/MemberRef'
+
+    MemberRef:
+      type: object
+      description: The `id` of a member, or of an invitation.
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
 
     MemberList:
       type: object
