@@ -686,7 +686,7 @@ export class Members extends HeyApiClient {
     /**
      * Update one of the members
      *
-     * Changes the role or the contact fields of a member, or of an invitation. A contact field the agenda requires refuses `null` with `422`. Changing the `email` of an invitation sends it again, to the new address.
+     * Changes the role or the contact fields of a member, or of an invitation. A contact field the agenda requires of the caller refuses `null` with `422`; none is required of administrators and moderators. Changing the `email` of an invitation sends it again, to the new address.
      *
      * The agenda's administrators change any member, role included. Its moderators change the contact fields of a member whose role is not above theirs, and of an invitation they may send. Every member changes their own contact fields. Only administrators change a role. Anyone else is refused with `403`.
      *

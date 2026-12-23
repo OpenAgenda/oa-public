@@ -4242,6 +4242,10 @@ export type AgendasEventsPatchErrors = {
      */
     404: Error;
     /**
+     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     */
+    409: Error;
+    /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
@@ -4303,6 +4307,10 @@ export type AgendasEventsUpdateErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     */
+    409: Error;
     /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
@@ -4468,6 +4476,10 @@ export type AgendasEventsPatchByExtIdErrors = {
      */
     404: Error;
     /**
+     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     */
+    409: Error;
+    /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
     422: ValidationError;
@@ -4529,6 +4541,10 @@ export type AgendasEventsSetByExtIdErrors = {
      * No resource answers this identifier.
      */
     404: Error;
+    /**
+     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     */
+    409: Error;
     /**
      * The request was well-formed but its field values failed validation (e.g. a missing title, an invalid timing, an unknown location uid).
      */
@@ -6124,7 +6140,7 @@ export type AgendasMembersDeleteErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, and nothing was changed.
+     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
      */
     409: Error;
     /**
@@ -6223,7 +6239,7 @@ export type AgendasMembersPatchErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, and nothing was changed.
+     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
      */
     409: Error;
     /**
