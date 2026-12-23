@@ -2906,10 +2906,6 @@ paths:
         The agenda's administrators invite any role. Its moderators invite a
         role below theirs, and moderators when the agenda's settings allow
         it. Anyone else is refused with `403`.
-
-
-        A token or a key granted `members:write` without `members:read` is
-        answered the `id` of the member alone.
       security:
         - secretKey: []
         - oauth2:
@@ -3086,10 +3082,6 @@ paths:
 
 
         Demoting the agenda's last administrator is refused with `409`.
-
-
-        A token or a key granted `members:write` without `members:read` is
-        answered the `id` of the member alone.
       security:
         - secretKey: []
         - oauth2:
@@ -4597,9 +4589,8 @@ components:
             $ref: '#/components/schemas/Error'
     Conflict:
       description: >-
-        The request contradicts the resource's current state, or lost to
-        concurrent writes, and nothing was changed. In the second case, sending
-        it again can succeed.
+        The request conflicts with the resource's state or with concurrent
+        writes, as `error.code` tells. Nothing was changed.
       content:
         application/json:
           schema:
@@ -4681,8 +4672,8 @@ components:
                   operation reaches outside it
                 forbidden: 403 - any other refusal of an authenticated caller
                 conflict: >-
-                  409 - the request contradicts the resource's current state, or
-                  lost to concurrent writes (send it again)
+                  409 - the write lost to concurrent ones; sending it again can
+                  succeed
                 last_administrator: >-
                   409 - the agenda would be left without an administrator
                 too_many_requests: >-
