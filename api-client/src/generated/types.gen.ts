@@ -825,63 +825,6 @@ export type MeAgendaItemDetailed = {
 };
 
 /**
- * An agenda the authenticated user is a member of, with their member record on it.
- *
- */
-export type MeAgenda = {
-    readonly uid: number;
-    readonly slug: string;
-    title: string | null;
-    description: string | null;
-    image: Image | null;
-    official: boolean;
-    private: boolean;
-    role: MemberRole;
-    createdAt: string | null;
-    network: AgendaNetworkRef;
-    locationSet: AgendaLocationSetRef;
-    member: MeMember;
-};
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
- *
- */
-export type MeMember = {
-    /**
-     * The record's id among the agenda's members.
-     */
-    readonly id: number;
-    userUid: number;
-    role: MemberRole;
-    status: MemberStatus;
-    name: string | null;
-    email: string | null;
-    phone: string | null;
-    organization: string | null;
-    position: string | null;
-    /**
-     * The user's answers to the agenda's member form, by field name: those of the fields their role reads, as stored (a choice gives the `id` of its option).
-     *
-     */
-    additionalFields: {
-        [key: string]: unknown;
-    };
-    /**
-     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
-     *
-     */
-    valid: boolean;
-    /**
-     * Events the user contributed to the agenda, archived ones included.
-     *
-     */
-    eventCount: number;
-    readonly createdAt: string;
-    readonly updatedAt: string;
-};
-
-/**
  * A group of agendas.
  */
 export type Network = {
@@ -897,7 +840,7 @@ export type NetworkList = {
 export type MemberStatus = 'active' | 'invited';
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account; a field the caller may not read is `null`.
  *
  */
 export type Member = {
@@ -2791,56 +2734,7 @@ export type MeAgendaItemDetailedWritable = {
 };
 
 /**
- * An agenda the authenticated user is a member of, with their member record on it.
- *
- */
-export type MeAgendaWritable = {
-    title: string | null;
-    description: string | null;
-    image: Image | null;
-    official: boolean;
-    private: boolean;
-    role: MemberRole;
-    createdAt: string | null;
-    network: AgendaNetworkRef;
-    locationSet: AgendaLocationSetRef;
-    member: MeMemberWritable;
-};
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
- *
- */
-export type MeMemberWritable = {
-    userUid: number;
-    role: MemberRole;
-    status: MemberStatus;
-    name: string | null;
-    email: string | null;
-    phone: string | null;
-    organization: string | null;
-    position: string | null;
-    /**
-     * The user's answers to the agenda's member form, by field name: those of the fields their role reads, as stored (a choice gives the `id` of its option).
-     *
-     */
-    additionalFields: {
-        [key: string]: unknown;
-    };
-    /**
-     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
-     *
-     */
-    valid: boolean;
-    /**
-     * Events the user contributed to the agenda, archived ones included.
-     *
-     */
-    eventCount: number;
-};
-
-/**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account; a field the caller may not read is `null`.
  *
  */
 export type MemberWritable = {
@@ -4399,7 +4293,7 @@ export type AgendasEventsPatchErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -4465,7 +4359,7 @@ export type AgendasEventsUpdateErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -4633,7 +4527,7 @@ export type AgendasEventsPatchByExtIdErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -4699,7 +4593,7 @@ export type AgendasEventsSetByExtIdErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -5258,7 +5152,7 @@ export type MeAgendasGetResponses = {
     /**
      * The caller's membership of the agenda.
      */
-    200: MeAgenda;
+    200: MeAgendaItemDetailed;
 };
 
 export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
@@ -6336,7 +6230,7 @@ export type AgendasMembersDeleteErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**
@@ -6435,7 +6329,7 @@ export type AgendasMembersPatchErrors = {
      */
     404: Error;
     /**
-     * The request contradicts the resource's current state, or lost to concurrent writes, and nothing was changed. In the second case, sending it again can succeed.
+     * The request conflicts with the resource's state or with concurrent writes, as `error.code` tells. Nothing was changed.
      */
     409: Error;
     /**

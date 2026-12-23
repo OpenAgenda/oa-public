@@ -638,8 +638,6 @@ export class Members extends HeyApiClient {
      *
      * The agenda's administrators invite any role. Its moderators invite a role below theirs, and moderators when the agenda's settings allow it. Anyone else is refused with `403`.
      *
-     * A token or a key granted `members:write` without `members:read` is answered the `id` of the member alone.
-     *
      */
     public invite<ThrowOnError extends boolean = false>(options: Options<AgendasMembersInviteData, ThrowOnError>) {
         return (options.client ?? this.client).post<AgendasMembersInviteResponses, AgendasMembersInviteErrors, ThrowOnError>({
@@ -713,8 +711,6 @@ export class Members extends HeyApiClient {
      * The agenda's administrators change any member, role included. Its moderators change the contact fields and answers of a member whose role is not above theirs, and of an invitation they may send. Every member changes their own contact fields and answers. Only administrators change a role. Anyone else is refused with `403`.
      *
      * Demoting the agenda's last administrator is refused with `409`.
-     *
-     * A token or a key granted `members:write` without `members:read` is answered the `id` of the member alone.
      *
      */
     public patch<ThrowOnError extends boolean = false>(options: Options<AgendasMembersPatchData, ThrowOnError>) {
@@ -877,7 +873,7 @@ export class Agendas2 extends HeyApiClient {
     /**
      * Get your membership of one agenda
      *
-     * Returns the authenticated user's membership of one agenda: their role on it and their member record, with their answers to the agenda's member form and whether the record is complete. An agenda the user is not a member of answers `404`.
+     * Returns the authenticated user's membership of one agenda, with their role on it. An agenda the user is not a member of answers `404`.
      *
      */
     public get<ThrowOnError extends boolean = false>(options: Options<MeAgendasGetData, ThrowOnError>) {
