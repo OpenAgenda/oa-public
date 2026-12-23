@@ -1535,20 +1535,24 @@ paths:
       operationId: me.agendas.get
       tags: [Me]
       summary: Get your membership of one agenda
-      x-synonyms: [role on]
+      x-synonyms: [role on, record, profile]
       x-codeSamples:
         - lang: TypeScript
-          label: What is my role on this agenda?
+          label: What is my role on this agenda, and is my member record complete?
           source: |
             const { data, error } = await oa.me.agendas.get({
               path: { agendaUid: 12345 },
             });
             if (error) throw error; // 404: not a member
-            return data.role;
+            const { role, member } = data;
+            // valid is false while a required answer of the member form is
+            // missing.
+            return { role, memberId: member.id, complete: member.valid };
       description: >
-        Returns the authenticated user's membership of one agenda, with
-        their role on it. An agenda the user is not a member of answers
-        `404`.
+        Returns the authenticated user's membership of one agenda: their
+        role on it and their member record, with their answers to the
+        agenda's member form and whether the record is complete. An agenda
+        the user is not a member of answers `404`.
       security:
         - secretKey: []
         - oauth2:
@@ -1561,7 +1565,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeAgendaItemDetailed'
+                $ref: '#/components/schemas/MeAgenda'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -5981,6 +5985,146 @@ components:
         locationSet:
           $ref: '#/components/schemas/AgendaLocationSetRef'
 
+    MeAgenda:
+      type: object
+      description: >
+        An agenda the authenticated user is a member of, with their member
+        record on it.
+      additionalProperties: false
+      required:
+        - uid
+        - slug
+        - title
+        - description
+        - image
+        - official
+        - private
+        - role
+        - createdAt
+        - network
+        - locationSet
+        - member
+      properties:
+        uid:
+          type: integer
+          format: int64
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        title:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/Image'
+            - type: 'null'
+        official:
+          type: boolean
+        private:
+          type: boolean
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        createdAt:
+          type: [string, 'null']
+          format: date-time
+        network:
+          $ref: '#/components/schemas/AgendaNetworkRef'
+        locationSet:
+          $ref: '#/components/schemas/AgendaLocationSetRef'
+        member:
+          $ref: '#/components/schemas/MeMember'
+
+    MeMember:
+      type: object
+      description: >
+        The authenticated user's member record on an agenda: the contact
+        fields they gave it (`null` for one their role may not read), their
+        answers to its member form, and whether the record passes the form.
+      additionalProperties: false
+      example:
+        id: 678
+        userUid: 87654321
+        role: contributor
+        status: active
+        name: Camille Martin
+        email: camille.martin@example.org
+        phone: '+33 6 12 34 56 78'
+        organization: Théâtre du Port
+        position: Chargée de communication
+        additionalFields:
+          structure_type: 3
+        valid: false
+        eventCount: 42
+        createdAt: '2024-03-12T09:30:00.000Z'
+        updatedAt: '2025-01-08T16:02:11.000Z'
+      required:
+        - id
+        - userUid
+        - role
+        - status
+        - name
+        - email
+        - phone
+        - organization
+        - position
+        - additionalFields
+        - valid
+        - eventCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          description: The record's id among the agenda's members.
+        userUid:
+          type: integer
+          format: int64
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        status:
+          $ref: '#/components/schemas/MemberStatus'
+        name:
+          type: [string, 'null']
+        email:
+          type: [string, 'null']
+        phone:
+          type: [string, 'null']
+        organization:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+        additionalFields:
+          type: object
+          additionalProperties: true
+          description: >
+            The user's answers to the agenda's member form, by field name:
+            those of the fields their role reads, as stored (a choice gives
+            the `id` of its option).
+        valid:
+          type: boolean
+          description: >
+            Whether the record passes the agenda's member form as the user
+            fills it in: a required field without an answer, or a stored
+            value the form refuses, makes it `false`. The form requires
+            nothing of an administrator or a moderator.
+        eventCount:
+          type: integer
+          description: >
+            Events the user contributed to the agenda, archived ones
+            included.
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+
     Network:
       type: object
       description: A group of agendas.
@@ -6017,7 +6161,7 @@ components:
       description: >
         A member of an agenda, or an invitation waiting for its account. The
         contact fields hold what the member gave the agenda, which can differ
-        from their account; a field the caller may not read is `null`.
+        from their account. One the caller may not read is `null`.
       additionalProperties: false
       example:
         id: 678
