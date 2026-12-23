@@ -5931,7 +5931,7 @@ components:
       description: >
         A member of an agenda, or an invitation waiting for its account. The
         contact fields hold what the member gave the agenda, which can differ
-        from their account.
+        from their account. One the caller may not read is `null`.
       additionalProperties: false
       example:
         id: 678
