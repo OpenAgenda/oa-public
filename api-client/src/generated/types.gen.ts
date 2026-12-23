@@ -672,17 +672,6 @@ export type EventFormSchema = {
 };
 
 /**
- * The member form of an agenda, as the caller reads it.
- */
-export type MemberFormSchema = {
-    /**
-     * The fields of the form readable at the caller's access level: the contact fields and the agenda's own (`path` under `additionalFields`).
-     *
-     */
-    fields: Array<FormSchemaField>;
-};
-
-/**
  * A form field descriptor. Two kinds share the array: **data field descriptors** (carrying `field` and the `path` of its value) and **section separators** (`type: 'section'`, no `field` - structure the form into titled groups). Descriptors may carry keys beyond those listed below.
  *
  */
@@ -693,7 +682,7 @@ export type FormSchemaField = {
      */
     field?: string;
     /**
-     * Where the field's value lives on the event or the member the form describes, as a dotted path: `additionalFields.<field>` for an additional field, the field name itself for a native one. Absent on section separators.
+     * Where the field's value lives on an event, as a dotted path: `additionalFields.<field>` for an additional field, the field name itself for a native one. Absent on section separators.
      *
      */
     path?: string;
@@ -749,7 +738,7 @@ export type FormSchemaField = {
      */
     read?: Array<AccessLevel> | null;
     /**
-     * Access levels allowed to write the field's value. `null` or empty means every caller allowed to write the event or the member the form describes; otherwise your access level must be listed, and a value you send for the field answers `422` with an `unauthorized` issue on it.
+     * Access levels allowed to write the field's value. `null` or empty means every caller allowed to write events on the agenda; otherwise your access level must be listed, and a value you send for the field answers `422` with an `unauthorized` issue on it.
      *
      */
     write?: Array<AccessLevel> | null;
@@ -784,7 +773,7 @@ export type FormSchemaField = {
 };
 
 /**
- * A level of access to an agenda's data, as the field rules of its forms name them.
+ * A level of access to an agenda's data, as the field rules of its event form name them.
  *
  */
 export type AccessLevel = 'public' | 'reader' | 'contributor' | 'moderator' | 'administrator' | 'internal' | 'system';
@@ -825,56 +814,6 @@ export type MeAgendaItemDetailed = {
 };
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
- *
- */
-export type MeAgenda = {
-    readonly uid: number;
-    readonly slug: string;
-    title: string | null;
-    description: string | null;
-    image: Image | null;
-    official: boolean;
-    private: boolean;
-    role: MemberRole;
-    createdAt: string | null;
-    network: AgendaNetworkRef;
-    locationSet: AgendaLocationSetRef;
-    member: MeMember;
-};
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
- *
- */
-export type MeMember = {
-    /**
-     * The record's id among the agenda's members.
-     */
-    readonly id: number;
-    userUid: number;
-    role: MemberRole;
-    status: MemberStatus;
-    name: string | null;
-    email: string | null;
-    phone: string | null;
-    organization: string | null;
-    position: string | null;
-    /**
-     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
-     *
-     */
-    valid: boolean;
-    /**
-     * Events the user contributed to the agenda, archived ones included.
-     *
-     */
-    eventCount: number;
-    readonly createdAt: string;
-    readonly updatedAt: string;
-};
-
-/**
  * A group of agendas.
  */
 export type Network = {
@@ -906,13 +845,6 @@ export type Member = {
     phone: string | null;
     organization: string | null;
     position: string | null;
-    /**
-     * The member's answers to the agenda's member form, by field name: those of the fields the caller may read, as stored (a choice gives the `id` of its option). `null` for an invitation.
-     *
-     */
-    additionalFields: {
-        [key: string]: unknown;
-    } | null;
     /**
      * Events the member contributed to the agenda, archived ones included.
      *
@@ -946,13 +878,6 @@ export type MemberPatch = {
     phone?: string | null;
     organization?: string | null;
     position?: string | null;
-    /**
-     * Answers to the agenda's member form, by field name, each in the shape its field's `fieldType` sets (a choice takes the `id` of its option). A name that is no question of the form, a field the caller's role may not write and an answer for an invitation are refused with `422`. The answers belong to the member's account: the agendas that share the form share them.
-     *
-     */
-    additionalFields?: {
-        [key: string]: unknown;
-    };
 };
 
 /**
@@ -2771,48 +2696,6 @@ export type MeAgendaItemDetailedWritable = {
 };
 
 /**
- * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
- *
- */
-export type MeAgendaWritable = {
-    title: string | null;
-    description: string | null;
-    image: Image | null;
-    official: boolean;
-    private: boolean;
-    role: MemberRole;
-    createdAt: string | null;
-    network: AgendaNetworkRef;
-    locationSet: AgendaLocationSetRef;
-    member: MeMemberWritable;
-};
-
-/**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
- *
- */
-export type MeMemberWritable = {
-    userUid: number;
-    role: MemberRole;
-    status: MemberStatus;
-    name: string | null;
-    email: string | null;
-    phone: string | null;
-    organization: string | null;
-    position: string | null;
-    /**
-     * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
-     *
-     */
-    valid: boolean;
-    /**
-     * Events the user contributed to the agenda, archived ones included.
-     *
-     */
-    eventCount: number;
-};
-
-/**
  * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
  *
  */
@@ -2828,13 +2711,6 @@ export type MemberWritable = {
     phone: string | null;
     organization: string | null;
     position: string | null;
-    /**
-     * The member's answers to the agenda's member form, by field name: those of the fields the caller may read, as stored (a choice gives the `id` of its option). `null` for an invitation.
-     *
-     */
-    additionalFields: {
-        [key: string]: unknown;
-    } | null;
     /**
      * Events the member contributed to the agenda, archived ones included.
      *
@@ -5209,7 +5085,7 @@ export type MeAgendasGetResponses = {
     /**
      * The caller's membership of the agenda.
      */
-    200: MeAgenda;
+    200: MeAgendaItemDetailed;
 };
 
 export type MeAgendasGetResponse = MeAgendasGetResponses[keyof MeAgendasGetResponses];
@@ -6211,45 +6087,6 @@ export type AgendasMembersInviteResponses = {
 };
 
 export type AgendasMembersInviteResponse = AgendasMembersInviteResponses[keyof AgendasMembersInviteResponses];
-
-export type AgendasMembersSchemaData = {
-    body?: never;
-    path: {
-        /**
-         * Numeric uid of the agenda. A private agenda answers a caller identified as one of its members, whatever their role, and its own per-agenda key; to any other caller it answers `404`, as an unknown uid does.
-         *
-         */
-        agendaUid: number;
-    };
-    query?: never;
-    url: '/agendas/{agendaUid}/members/schema';
-};
-
-export type AgendasMembersSchemaErrors = {
-    /**
-     * The request carries no credential this operation accepts.
-     */
-    401: Error;
-    /**
-     * Authenticated, but not allowed to access this resource. A blacklisted account is refused like a member the agenda does not allow to perform the operation. On an `insufficient_scope` refusal a `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required>"` header names the missing scope (RFC 6750 §3.1); an API key carries scopes only when it declares its own permissions.
-     */
-    403: Error;
-    /**
-     * No resource answers this identifier.
-     */
-    404: Error;
-};
-
-export type AgendasMembersSchemaError = AgendasMembersSchemaErrors[keyof AgendasMembersSchemaErrors];
-
-export type AgendasMembersSchemaResponses = {
-    /**
-     * The member form.
-     */
-    200: MemberFormSchema;
-};
-
-export type AgendasMembersSchemaResponse = AgendasMembersSchemaResponses[keyof AgendasMembersSchemaResponses];
 
 export type AgendasMembersDeleteData = {
     body?: never;

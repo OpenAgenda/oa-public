@@ -20,10 +20,17 @@ export default function ValueBadge({ label, title, onRemove, disabled }) {
     ? intl.formatMessage(messages.removeFilterWithTitle, { title })
     : intl.formatMessage(messages.removeFilter);
 
+  const valueLabel = getLocaleValue(label, intl.locale);
+
+  // What the button does: a title alone is not read by most screen readers. The
+  // same in both, or the title is read as well, as a description.
+  const name = [valueLabel, titleLabel].filter(Boolean).join(', ');
+
   return (
     <button
       type="button"
-      title={titleLabel}
+      title={name}
+      aria-label={name}
       className={classNames(
         'btn badge badge-pill badge-info margin-right-xs oa-filters-value-badge',
         { disabled },
@@ -31,7 +38,7 @@ export default function ValueBadge({ label, title, onRemove, disabled }) {
       // disabled={disabled}
       onClick={onRemove}
     >
-      {getLocaleValue(label, intl.locale)}
+      {valueLabel}
       &nbsp;
       <i className="fa fa-times" aria-hidden="true" />
     </button>
