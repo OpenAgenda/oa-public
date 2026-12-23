@@ -829,7 +829,7 @@ export type NetworkList = {
 export type MemberStatus = 'active' | 'invited';
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
  *
  */
 export type Member = {
@@ -2696,7 +2696,7 @@ export type MeAgendaItemDetailedWritable = {
 };
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
  *
  */
 export type MemberWritable = {

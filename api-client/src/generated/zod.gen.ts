@@ -395,7 +395,7 @@ export const zNetworkList = z.object({
 export const zMemberStatus = z.enum(['active', 'invited']);
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
  *
  */
 export const zMember = z.object({
@@ -1682,7 +1682,7 @@ export const zMeAgendaItemDetailedWritable = z.object({
 });
 
 /**
- * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account.
+ * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
  *
  */
 export const zMemberWritable = z.object({
