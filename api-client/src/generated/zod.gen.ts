@@ -402,6 +402,27 @@ export const zNetworkList = z.object({
 export const zMemberStatus = z.enum(['active', 'invited']);
 
 /**
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
+ *
+ */
+export const zMeMember = z.object({
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).readonly(),
+    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    role: zMemberRole,
+    status: zMemberStatus,
+    name: z.string().nullable(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    organization: z.string().nullable(),
+    position: z.string().nullable(),
+    additionalFields: z.record(z.unknown()),
+    valid: z.boolean(),
+    eventCount: z.number().int(),
+    createdAt: z.string().datetime({ offset: true }).readonly(),
+    updatedAt: z.string().datetime({ offset: true }).readonly()
+});
+
+/**
  * A member of an agenda, or an invitation waiting for its account. The contact fields hold what the member gave the agenda, which can differ from their account. One the caller may not read is `null`.
  *
  */
@@ -822,6 +843,25 @@ export const zMeAgendaItemDetailed = z.object({
     createdAt: z.string().datetime({ offset: true }).nullable(),
     network: zAgendaNetworkRef,
     locationSet: zAgendaLocationSetRef
+});
+
+/**
+ * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ *
+ */
+export const zMeAgenda = z.object({
+    uid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).readonly(),
+    slug: z.string().readonly(),
+    title: z.string().nullable(),
+    description: z.string().nullable(),
+    image: zImage.nullable(),
+    official: z.boolean(),
+    private: z.boolean(),
+    role: zMemberRole,
+    createdAt: z.string().datetime({ offset: true }).nullable(),
+    network: zAgendaNetworkRef,
+    locationSet: zAgendaLocationSetRef,
+    member: zMeMember
 });
 
 export const zMeAgendaList = z.object({
@@ -1704,6 +1744,41 @@ export const zMeAgendaItemDetailedWritable = z.object({
     createdAt: z.string().datetime({ offset: true }).nullable(),
     network: zAgendaNetworkRef,
     locationSet: zAgendaLocationSetRef
+});
+
+/**
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
+ *
+ */
+export const zMeMemberWritable = z.object({
+    userUid: z.coerce.bigint().min(BigInt('-9223372036854775808'), { message: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { message: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    role: zMemberRole,
+    status: zMemberStatus,
+    name: z.string().nullable(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    organization: z.string().nullable(),
+    position: z.string().nullable(),
+    additionalFields: z.record(z.unknown()),
+    valid: z.boolean(),
+    eventCount: z.number().int()
+});
+
+/**
+ * An agenda the authenticated user is a member of, in its detailed representation, with their member record on it.
+ *
+ */
+export const zMeAgendaWritable = z.object({
+    title: z.string().nullable(),
+    description: z.string().nullable(),
+    image: zImage.nullable(),
+    official: z.boolean(),
+    private: z.boolean(),
+    role: zMemberRole,
+    createdAt: z.string().datetime({ offset: true }).nullable(),
+    network: zAgendaNetworkRef,
+    locationSet: zAgendaLocationSetRef,
+    member: zMeMemberWritable
 });
 
 /**
@@ -2878,7 +2953,7 @@ export const zMeAgendasGetPath = z.object({
 /**
  * The caller's membership of the agenda.
  */
-export const zMeAgendasGetResponse = zMeAgendaItemDetailed;
+export const zMeAgendasGetResponse = zMeAgenda;
 
 export const zAgendasUploadsCreateBody = z.object({
     file: z.string()
