@@ -1226,7 +1226,7 @@ paths:
     post:
       operationId: agendas.events.facetsReport
       tags: [Events]
-      summary: Named, repeatable facet aggregations for an agenda's events
+      summary: Named, repeatable facet aggregations
       x-synonyms:
         [aggregate, stats, statistics, dashboard, report, group by, breakdown]
       description: >
@@ -3046,24 +3046,18 @@ paths:
         [edit, change, role, promote, demote, moderator, contact, answers]
       x-codeSamples:
         - lang: TypeScript
-          label: Make a member a moderator
+          label: Change a member's role and answers to the member form
           source: |
             const { data, error } = await oa.agendas.members.patch({
               path: { agendaUid: 12345, memberId: 678 },
-              body: { role: 'moderator' },
+              body: {
+                role: 'moderator',
+                // A choice takes the id of its option.
+                additionalFields: { structure_type: 3 },
+              },
             });
             if (error) throw error;
             return data;
-        - lang: TypeScript
-          label: Answer the agenda's member form
-          source: |
-            const { data, error } = await oa.agendas.members.patch({
-              path: { agendaUid: 12345, memberId: 678 },
-              // A choice takes the id of its option.
-              body: { additionalFields: { structure_type: 3 } },
-            });
-            if (error) throw error;
-            return data.additionalFields;
       description: >
         Changes the role, the contact fields and the answers to the agenda's
         member form of a member, or the role and the contact fields of an
@@ -5791,9 +5785,10 @@ components:
             $ref: '#/components/schemas/AccessLevel'
           description: >
             Access levels allowed to write the field's value. `null` or empty
-            means every caller allowed to write events on the agenda; otherwise
-            your access level must be listed, and a value you send for the field
-            answers `422` with an `unauthorized` issue on it.
+            means every caller allowed to write the event or the member the form
+            describes; otherwise your access level must be listed, and a value
+            you send for the field answers `422` with an `unauthorized` issue on
+            it.
         origin:
           type: [string, 'null']
           enum: [tags, categories, custom, null]
@@ -5835,8 +5830,8 @@ components:
     AccessLevel:
       type: string
       description: >
-        A level of access to an agenda's data, as the field rules of its event
-        form name them.
+        A level of access to an agenda's data, as the field rules of its forms
+        name them.
       enum:
         [
           public,
