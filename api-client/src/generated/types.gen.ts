@@ -844,7 +844,7 @@ export type MeAgenda = {
 };
 
 /**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
  *
  */
 export type MeMember = {
@@ -860,6 +860,13 @@ export type MeMember = {
     phone: string | null;
     organization: string | null;
     position: string | null;
+    /**
+     * The user's answers to the agenda's member form, by field name: those of the fields their role reads, as stored (a choice gives the `id` of its option).
+     *
+     */
+    additionalFields: {
+        [key: string]: unknown;
+    };
     /**
      * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
      *
@@ -2788,7 +2795,7 @@ export type MeAgendaWritable = {
 };
 
 /**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
  *
  */
 export type MeMemberWritable = {
@@ -2800,6 +2807,13 @@ export type MeMemberWritable = {
     phone: string | null;
     organization: string | null;
     position: string | null;
+    /**
+     * The user's answers to the agenda's member form, by field name: those of the fields their role reads, as stored (a choice gives the `id` of its option).
+     *
+     */
+    additionalFields: {
+        [key: string]: unknown;
+    };
     /**
      * Whether the record passes the agenda's member form as the user fills it in: a required field without an answer, or a stored value the form refuses, makes it `false`. The form requires nothing of an administrator or a moderator.
      *

@@ -402,7 +402,7 @@ export const zNetworkList = z.object({
 export const zMemberStatus = z.enum(['active', 'invited']);
 
 /**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
  *
  */
 export const zMeMember = z.object({
@@ -415,6 +415,7 @@ export const zMeMember = z.object({
     phone: z.string().nullable(),
     organization: z.string().nullable(),
     position: z.string().nullable(),
+    additionalFields: z.record(z.unknown()),
     valid: z.boolean(),
     eventCount: z.number().int(),
     createdAt: z.string().datetime({ offset: true }).readonly(),
@@ -1730,7 +1731,7 @@ export const zMeAgendaItemDetailedWritable = z.object({
 });
 
 /**
- * The authenticated user's member record on an agenda: the contact fields they gave it, their answers to its member form, and whether the record passes the form.
+ * The authenticated user's member record on an agenda: the contact fields they gave it (`null` for one their role may not read), their answers to its member form, and whether the record passes the form.
  *
  */
 export const zMeMemberWritable = z.object({
@@ -1742,6 +1743,7 @@ export const zMeMemberWritable = z.object({
     phone: z.string().nullable(),
     organization: z.string().nullable(),
     position: z.string().nullable(),
+    additionalFields: z.record(z.unknown()),
     valid: z.boolean(),
     eventCount: z.number().int()
 });
